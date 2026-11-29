@@ -110,7 +110,6 @@ const SKILLS: Skill[] = [
       'If no one comes to mind, consider a local support service or a mental health professional when you can access one.',
     ],
   },
-];
   {
     id: 'mindful-noting',
     title: 'Mindful noting',
@@ -127,7 +126,6 @@ const SKILLS: Skill[] = [
     ],
     careNote: 'If noticing thoughts increases anxiety, stop and choose a grounding practice instead.',
   },
-};
   {
     id: 'fidget-grounding',
     title: 'Sensory grounding',
@@ -209,7 +207,7 @@ const SKILLS: Skill[] = [
     ],
     careNote: 'If completing the activity feels impossible, start with something even smaller.',
   },
-};
+];
 
 const GROUPS = ['All tools', 'Saved for later', 'Settle', 'Think', 'Act', 'Connect', 'Sensory', 'Cognitive'] as const;
 
