@@ -5,7 +5,7 @@ provider abstraction and issue self-signed JWT sessions.
 """
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -15,9 +15,9 @@ from app.core.config import settings
 from app.core.database import get_session
 from app.core.models import User
 from app.services import auth
-from app.services.oidc import OIDCAuthProvider
+from app.services.oidc import get_oidc_provider
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+router = APIRouter(tags=["auth"])
 
 
 class RegisterRequest(BaseModel):
@@ -57,21 +57,6 @@ class AuthResponse(BaseModel):
 class LogoutResponse(BaseModel):
     success: bool
     detail: str = ""
-
-
-_oidc_provider: OIDCAuthProvider | None = None
-
-
-def get_oidc_provider() -> OIDCAuthProvider:
-    global _oidc_provider
-    if _oidc_provider is None:
-        raise HTTPException(status_code=503, detail="OIDC provider not configured")
-    return _oidc_provider
-
-
-def init_oidc_provider(provider: OIDCAuthProvider) -> None:
-    global _oidc_provider
-    _oidc_provider = provider
 
 
 @router.post("/register", response_model=AuthResponse)
@@ -123,7 +108,7 @@ async def login(payload: LoginRequest, session: Annotated[AsyncSession, Depends(
 
 
 @router.post("/logout", response_model=LogoutResponse)
-async def logout(payload: LoginRequest, session: Annotated[AsyncSession, Depends(get_session)], request: Request | None = None):
+async def logout(payload: LoginRequest, request: Request, session: Annotated[AsyncSession, Depends(get_session)]):
     if payload.token is not None:
         try:
             await auth.revoke_refresh_token(session, payload.token)
@@ -131,17 +116,9 @@ async def logout(payload: LoginRequest, session: Annotated[AsyncSession, Depends
             pass
         return LogoutResponse(success=True, detail="Session revoked")
 
-    claims = None
-    if request is not None:
-        from app.services.auth import bearer_token, verify_token
-
-        tok = bearer_token(request.headers.get("Authorization"))
-        claims = verify_token(tok) if tok else None
+    tok = auth.bearer_token(request.headers.get("Authorization"))
+    claims = auth.verify_token(tok) if tok else None
     if claims is not None:
-        auth.revoke_token(claims.get("jti", ""))
+        await auth.revoke_claims(session, claims)
         return LogoutResponse(success=True, detail="Session revoked")
     return LogoutResponse(success=False, detail="No active session")
-
-
-async def get_current_user(claims: Annotated[dict[str, Any], Depends(auth.require_session)]) -> dict[str, Any]:
-    return claims

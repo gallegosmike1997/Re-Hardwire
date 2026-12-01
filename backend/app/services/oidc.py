@@ -10,6 +10,7 @@ from abc import ABC, abstractmethod
 from typing import Any, Dict, Optional
 
 import httpx
+from fastapi import HTTPException
 import jwt
 
 
@@ -258,3 +259,24 @@ class OIDCAuthProvider(AuthProvider):
 
     async def is_user_registered(self, email: str) -> bool:
         raise NotImplementedError("User lookup is provider-specific; override in subclass.")
+
+# --- Provider singleton ---------------------------------------------------
+#
+# One configured provider per process, initialized in the app lifespan and
+# read by the auth endpoints. Kept here (not in main.py or api/auth.py) so
+# there is exactly one definition and every import site agrees.
+
+_provider: OIDCAuthProvider | None = None
+
+
+def get_oidc_provider() -> OIDCAuthProvider:
+    """Return the configured provider, or raise 503 when none was set."""
+    if _provider is None:
+        raise HTTPException(status_code=503, detail="OIDC provider not configured")
+    return _provider
+
+
+def init_oidc_provider(provider: OIDCAuthProvider) -> None:
+    """Install the provider singleton. Call during app startup (or tests)."""
+    global _provider
+    _provider = provider

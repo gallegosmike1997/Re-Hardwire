@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.database import get_session
 from app.core.storage import profile as store
 from app.services import analytics, auth
 
@@ -46,27 +48,33 @@ class ProfileUpdate(BaseModel):
 
 
 @router.get("")
-def get_profile(claims: dict = Depends(auth.require_session)) -> Dict[str, Any]:
+async def get_profile(
+    db: Annotated[AsyncSession, Depends(get_session)],
+    ctx: auth.SessionContext = Depends(auth.require_session),
+) -> Dict[str, Any]:
     """Return the caller's profile, seeding a default on first call."""
-    return store.load_profile(auth.subject_of(claims))
+    return await store.load_profile(db, ctx.user.id, ctx.subject)
 
 
 @router.put("")
-def update_profile(
+async def update_profile(
     payload: ProfileUpdate,
-    claims: dict = Depends(auth.require_session),
+    db: Annotated[AsyncSession, Depends(get_session)],
+    ctx: auth.SessionContext = Depends(auth.require_session),
 ) -> Dict[str, Any]:
     """Merge partial updates into the caller's profile and return the result."""
-    subject = auth.subject_of(claims)
     updates = payload.model_dump(exclude_unset=True)
-    merged = store.save_profile(subject, updates)
+    merged = await store.save_profile(db, ctx.user.id, ctx.subject, updates)
     analytics.record_event("profile.update", {"keys": sorted(updates.keys())})
     return merged
 
 
 @router.post("/reset")
-def reset_profile(claims: dict = Depends(auth.require_session)) -> Dict[str, Any]:
+async def reset_profile(
+    db: Annotated[AsyncSession, Depends(get_session)],
+    ctx: auth.SessionContext = Depends(auth.require_session),
+) -> Dict[str, Any]:
     """Restore the caller's default profile."""
-    profile = store.reset_profile(auth.subject_of(claims))
+    profile = await store.reset_profile(db, ctx.user.id, ctx.subject)
     analytics.record_event("profile.reset", {})
     return profile

@@ -28,10 +28,23 @@ def _env_list(name: str, default: str) -> list[str]:
     return [item.strip() for item in os.getenv(name, default).split(",") if item.strip()]
 
 
+_AUTH_SECRET_WEAK = {"replace-with-a-long-random-secret", "changeme"}
+
+
+def _valid_secret(value: str) -> bool:
+    """A signing secret must be long and not a known example value."""
+    return len(value) >= 32 and value.lower() not in _AUTH_SECRET_WEAK
+
+
 class Settings:
     """Runtime settings for the Re-Hardwire backend."""
 
     app_env = os.getenv("APP_ENV", "development").strip().lower()
+    #: Explicit reviewer/operator opt-in required to boot with APP_ENV=production
+    #: while the backend is still under security review (see docs/REVIEW_PACKAGE.md).
+    allow_production_startup = (
+        os.getenv("ALLOW_PRODUCTION_STARTUP", "").strip().lower() == "true"
+    )
     app_name = "Re-Hardwire Backend"
     description = "Routing Engine • LLM Pipeline • TTS • Success Tracker"
     version = "1.0.0"
@@ -44,13 +57,11 @@ class Settings:
     )
 
     data_dir = Path(os.getenv("RE_HARDWIRE_DATA_DIR", str(BASE_DIR / "data")))
-    history_file = data_dir / "history.json"
-    profile_file = data_dir / "profile.json"
     analytics_file = data_dir / "analytics.json"
     audio_dir = data_dir / "audio"
-    #: Per-user stores live in ``users/<subject>/``; legacy shared files stay
-    #: at the paths above and are claimed once by the first anonymous session.
-    users_dir = data_dir / "users"
+
+    #: User profiles, history and identities live in the database named by
+    #: DATABASE_URL (see app.core.database); no per-user JSON files remain.
 
     default_protocol = os.getenv("DEFAULT_PROTOCOL", "Resilience Builder Level 3")
     history_limit = int(os.getenv("HISTORY_LIMIT", "100"))
@@ -71,16 +82,28 @@ class Settings:
     # secret is safe for local use; a real auth deployment must set a stable
     # secret through its secret manager.
     _auth_secret = os.getenv("AUTH_SECRET", "").strip()
+
+    #: True when a real AUTH_SECRET came from the environment. Local runs
+    #: fall back to a per-process random secret; production requires an
+    #: explicit stable secret (see main.py's production guard).
+    auth_secret_configured = _valid_secret(_auth_secret)
     auth_secret = (
         _auth_secret
-        if len(_auth_secret) >= 32 and _auth_secret.lower() not in {"replace-with-a-long-random-secret", "changeme"}
+        if auth_secret_configured
         else secrets.token_urlsafe(32)
     )
+    #: Previous signing key, still accepted for verification only while
+    #: operators rotate AUTH_SECRET (tokens issued under it stay valid until
+    #: they expire; new tokens are always signed with the active secret).
+    _auth_secret_previous = os.getenv("AUTH_SECRET_PREVIOUS", "").strip()
+    auth_secret_previous = _auth_secret_previous if _valid_secret(_auth_secret_previous) else ""
     auth_token_ttl = int(os.getenv("AUTH_TOKEN_TTL", "86400"))
     #: Anonymous device sessions live for this long before needing a refresh.
     auth_session_ttl = int(os.getenv("AUTH_SESSION_TTL", str(30 * 86400)))
     #: An expired session token may still be refreshed within this grace window.
     auth_refresh_grace = int(os.getenv("AUTH_REFRESH_GRACE", str(7 * 86400)))
+    #: Lifetime of the persisted, rotating refresh token.
+    auth_refresh_token_ttl = int(os.getenv("AUTH_REFRESH_TOKEN_TTL", str(7 * 86400)))
 
     # --- OIDC Provider Configuration (task 1.2) ---
     oidc_provider_name = os.getenv("OIDC_PROVIDER_NAME", "oidc")
@@ -108,13 +131,11 @@ class Settings:
         """Create the data directories if they do not exist yet."""
         self.data_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.audio_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
-        self.users_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         if os.name != "nt":
             os.chmod(self.data_dir, 0o700)
             os.chmod(self.audio_dir, 0o700)
-            for data_file in (self.history_file, self.profile_file, self.analytics_file):
-                if data_file.exists():
-                    os.chmod(data_file, 0o600)
+            if self.analytics_file.exists():
+                os.chmod(self.analytics_file, 0o600)
 
 
 settings = Settings()

@@ -8,7 +8,7 @@ from typing import List, Dict, Any
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.core.routing.advanced_config import normalize_weights, PROTOCOLS
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.core.routing.engine import route_text
 from app.core.routing.models import PROTOCOL_CATALOG, Protocol, RouteRequest, RouteResult
@@ -16,7 +16,7 @@ from app.core.routing import (
     enhanced_route_message, enhanced_auto_route, get_user_state,
     submit_feedback, get_protocol_info, list_protocols as list_enhanced_protocols
 )
-from app.services import analytics
+from app.services import analytics, auth
 
 router = APIRouter(tags=["routing"])
 logger = logging.getLogger(__name__)
@@ -92,8 +92,12 @@ class AutoRouteRequest(BaseModel):
 
 # Legacy route endpoint
 @router.post("", response_model=RouteResult)
-def route_turn(payload: RouteRequest) -> RouteResult:
-    """Route a single user turn to a protocol, state and next action."""
+def route_turn(payload: RouteRequest, ctx: auth.SessionContext = Depends(auth.require_session)) -> RouteResult:
+    """Route a single user turn to a protocol, state and next action.
+
+    Stateless routing, but session-gated: routing requests carry user text,
+    so they must never be callable without a verified session.
+    """
     text = payload.user_text.strip()
     if not text:
         raise HTTPException(status_code=422, detail="userText must not be empty")
@@ -112,7 +116,7 @@ def route_turn(payload: RouteRequest) -> RouteResult:
 
 # Enhanced route endpoint
 @router.post("/enhanced", response_model=Dict[str, Any])
-def enhanced_route(payload: EnhancedRouteRequest) -> Dict[str, Any]:
+def enhanced_route(payload: EnhancedRouteRequest, ctx: auth.SessionContext = Depends(auth.require_session)) -> Dict[str, Any]:
     """Enhanced routing with AI-powered semantic analysis and multi-protocol support."""
     text = payload.user_text.strip()
     if not text:
@@ -142,7 +146,7 @@ def enhanced_route(payload: EnhancedRouteRequest) -> Dict[str, Any]:
 
 # Auto-route convenience endpoint
 @router.post("/auto")
-def auto_route_endpoint(payload: AutoRouteRequest) -> Dict[str, Any]:
+def auto_route_endpoint(payload: AutoRouteRequest, ctx: auth.SessionContext = Depends(auth.require_session)) -> Dict[str, Any]:
     """Auto-route convenience endpoint for simple requests."""
     user_text = payload.user_text.strip()
     user_context = payload.user_context
@@ -153,7 +157,7 @@ def auto_route_endpoint(payload: AutoRouteRequest) -> Dict[str, Any]:
     return enhanced_auto_route(user_text, user_context)
 # Feedback endpoint
 @router.post("/feedback")
-def submit_routing_feedback(payload: FeedbackRequest) -> Dict[str, Any]:
+def submit_routing_feedback(payload: FeedbackRequest, ctx: auth.SessionContext = Depends(auth.require_session)) -> Dict[str, Any]:
     """Submit feedback on routing accuracy to improve future decisions."""
     updated_weights = submit_feedback(
         protocol=payload.protocol,
@@ -198,12 +202,12 @@ def get_protocol_details(protocol_code: str) -> Dict[str, Any]:
 
 # System state endpoints
 @router.get("/state")
-def get_routing_state() -> Dict[str, Any]:
+def get_routing_state(ctx: auth.SessionContext = Depends(auth.require_session)) -> Dict[str, Any]:
     """Get current routing system state and configuration."""
     return get_user_state()
 
 @router.get("/stats")
-def route_stats() -> dict:
+def route_stats(ctx: auth.SessionContext = Depends(auth.require_session)) -> dict:
     """Aggregate routing activity for the Lab and Dev dashboards.
 
     Dev-only: refuses when APP_ENV is anything but development, so a

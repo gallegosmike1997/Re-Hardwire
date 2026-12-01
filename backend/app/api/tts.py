@@ -1,13 +1,13 @@
-"""Text-to-speech endpoints."""
+"""Text-to-speech endpoints, gated behind a verified session."""
 from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.tts.engine import pace_label, synthesize
-from app.services import analytics
+from app.services import analytics, auth
 
 router = APIRouter(tags=["tts"])
 
@@ -29,8 +29,11 @@ class TTSResponse(BaseModel):
 
 
 @router.post("", response_model=TTSResponse)
-def speak(payload: TTSRequest) -> TTSResponse:
-    """Render text to an audio file and describe it."""
+def speak(payload: TTSRequest, ctx: auth.SessionContext = Depends(auth.require_session)) -> TTSResponse:
+    """Render text to an audio file and describe it.
+
+    Session-gated because the rendered audio carries user-supplied content.
+    """
     text = payload.text.strip()
     if not text:
         raise HTTPException(status_code=422, detail="text must not be empty")

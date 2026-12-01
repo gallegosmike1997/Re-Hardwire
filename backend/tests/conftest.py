@@ -1,6 +1,7 @@
 """Shared pytest fixtures for the Re-Hardwire backend test suite."""
 from __future__ import annotations
 
+import asyncio
 import sys
 from pathlib import Path
 
@@ -40,33 +41,62 @@ if str(BACKEND_ROOT) not in sys.path:
 
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
-    """A FastAPI TestClient backed by an isolated data directory."""
+    """A FastAPI TestClient backed by an isolated data dir and database.
+
+    Each test gets its own SQLite file (DATABASE_URL-equivalent) and a
+    NullPool engine. NullPool matters because starlette's TestClient spins a
+    fresh event loop per test; a pooled aiosqlite connection from a previous
+    loop would raise "attached to a different loop" on reuse.
+    """
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+    from sqlalchemy.pool import NullPool
+
     from app.core import config as config_module
+    from app.core import database as database_module
+    from app.rate_limit import RateLimitMiddleware
 
     monkeypatch.setattr(config_module.settings, "data_dir", tmp_path, raising=False)
-    monkeypatch.setattr(config_module.settings, "history_file", tmp_path / "history.json", raising=False)
-    monkeypatch.setattr(config_module.settings, "profile_file", tmp_path / "profile.json", raising=False)
-    monkeypatch.setattr(config_module.settings, "analytics_file", tmp_path / "analytics.json", raising=False)
+    monkeypatch.setattr(
+        config_module.settings, "analytics_file", tmp_path / "analytics.json", raising=False
+    )
     monkeypatch.setattr(config_module.settings, "audio_dir", tmp_path / "audio", raising=False)
-    monkeypatch.setattr(config_module.settings, "users_dir", tmp_path / "users", raising=False)
     config_module.settings.ensure_dirs()
+
+    engine = create_async_engine(
+        f"sqlite+aiosqlite:///{(tmp_path / 'test.db').as_posix()}",
+        poolclass=NullPool,
+    )
+    monkeypatch.setattr(database_module, "engine", engine, raising=False)
+    monkeypatch.setattr(
+        database_module,
+        "async_session",
+        async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False),
+        raising=False,
+    )
 
     from fastapi.testclient import TestClient
 
     from app.main import app
 
     with TestClient(app) as test_client:
+        # Force middleware stack construction, then clear the rate limiter:
+        # it lives on the module-global app and would otherwise carry hits
+        # from earlier tests (e.g. the 60-call rate-limit test) into later
+        # ones inside its 60-second window.
+        test_client.get("/health")
+        current = app.middleware_stack
+        while current is not None and not isinstance(current, RateLimitMiddleware):
+            current = getattr(current, "app", None)
+        if current is not None:
+            current.reset()
         yield test_client
+
+    asyncio.run(engine.dispose())
 
 
 @pytest.fixture()
 def auth_headers(client):
-    """Authorization headers for a fresh anonymous device session.
-
-    The first session created against a given client claims any legacy shared
-    data, so tests that assert on empty stores should create their session
-    through this fixture rather than calling the endpoint directly.
-    """
+    """Authorization headers for a fresh anonymous device session."""
     response = client.post("/api/session")
     assert response.status_code == 200, response.text
     return {"Authorization": f"Bearer {response.json()['token']}"}

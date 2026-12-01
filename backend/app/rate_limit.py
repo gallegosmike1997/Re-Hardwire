@@ -22,6 +22,10 @@ class RateLimitMiddleware:
         self.app = app
         self._hits: dict[str, deque[float]] = defaultdict(deque)
 
+    def reset(self) -> None:
+        """Clear all recorded hits (used between test runs and after admin actions)."""
+        self._hits.clear()
+
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         path = scope.get("path", "")
         if scope.get("type") != "http" or not path.startswith(self.LIMITED_PREFIXES):

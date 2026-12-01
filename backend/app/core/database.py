@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.pool import StaticPool
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
@@ -29,7 +30,15 @@ DATABASE_URL = os.getenv(
 #: `echo=True` in development to surface SQL; false in production.
 SQL_ECHO = os.getenv("SQL_ECHO", "false").strip().lower() == "true"
 
-engine = create_async_engine(DATABASE_URL, echo=SQL_ECHO, pool_pre_ping=True)
+_IS_MEMORY_SQLITE = DATABASE_URL.split(":")[0] == "sqlite" and ":memory:" in DATABASE_URL
+
+_engine_kwargs: dict = {"echo": SQL_ECHO, "pool_pre_ping": True}
+if _IS_MEMORY_SQLITE:
+    # An in-memory SQLite database only exists per connection; a single
+    # shared connection (plus its schema) keeps tests self-contained.
+    _engine_kwargs["poolclass"] = StaticPool
+
+engine = create_async_engine(DATABASE_URL, **_engine_kwargs)
 
 #: Session factory — call `async_session()` to get an `AsyncSession`.
 async_session = async_sessionmaker(
@@ -55,6 +64,8 @@ async def init_db() -> None:
     Intended for local dev and tests. Production uses Alembic migrations
     instead of create_all.
     """
+    from app.core import models  # noqa: F401  (register tables on Base.metadata)
+
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 

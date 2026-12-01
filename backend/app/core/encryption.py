@@ -109,3 +109,36 @@ def decrypt(token: str) -> Optional[str]:
 def is_configured() -> bool:
     """Return True when an active master key is configured."""
     return _key_material().active is not None
+
+
+# --- Sealed storage codec -------------------------------------------------
+#
+# Database text columns store one of two self-describing encodings:
+#   "enc:v1:<base64 token>"  - encrypted with the field master key
+#   "plain:<utf-8 text>"     - plaintext, used only while FIELD_ENCRYPTION_KEY
+#                              is unconfigured (local development)
+# The prefixes make the state explicit so a store written without a key can
+# never be silently read as ciphertext, and production (which requires the
+# key) can refuse plaintext values during a migration audit.
+
+_PLAIN_PREFIX = "plain:"
+_ENC_PREFIX = "enc:v1:"
+
+
+def seal(plaintext: str) -> str:
+    """Encode ``plaintext`` for storage, encrypting when a master key is set."""
+    if not is_configured():
+        return _PLAIN_PREFIX + plaintext
+    return _ENC_PREFIX + encrypt(plaintext)
+
+
+def unseal(value: str | None) -> str | None:
+    """Decode a value produced by :func:`seal`; None when unreadable."""
+    if value is None:
+        return None
+    if value.startswith(_ENC_PREFIX):
+        return decrypt(value[len(_ENC_PREFIX):])
+    if value.startswith(_PLAIN_PREFIX):
+        return value[len(_PLAIN_PREFIX):]
+    # Unknown format: fail closed rather than returning raw stored bytes.
+    return None

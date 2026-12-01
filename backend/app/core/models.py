@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timezone
-
+from typing import Optional
 
 from sqlalchemy import (
     Boolean,
@@ -67,7 +67,7 @@ class User(Base):
     #: Soft-delete timestamp; set when account is deleted (task 3.1).
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    profile: Mapped["Profile" | None] = relationship(
+    profile: Mapped[Optional["Profile"]] = relationship(
         "Profile", back_populates="user", uselist=False, cascade="all, delete-orphan"
     )
     history: Mapped[list["HistoryEntry"]] = relationship(
@@ -99,6 +99,8 @@ class Profile(Base):
     email_enc: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     #: Encrypted JSON blob of preferences.
     preferences_enc: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    #: Encrypted JSON list of capability permissions.
+    permissions_enc: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
@@ -191,7 +193,7 @@ class AuditEvent(Base):
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True
     )
 
-    user: Mapped["User" | None] = relationship("User", back_populates="audit_events")
+    user: Mapped[Optional["User"]] = relationship("User", back_populates="audit_events")
 
 
 class AbuseRecord(Base):
@@ -224,3 +226,25 @@ class AbuseRecord(Base):
         Index("ix_abuse_subject_ip", "subject_id", "client_ip"),
     )
 
+
+
+class RevokedToken(Base):
+    """Shared denylist of revoked access-token ``jti`` values.
+
+    Replaces the former in-process set so revocation survives restarts and
+    holds across every backend instance behind a load balancer. Rows carry
+    the token's ``exp`` so entries can be pruned once no live token can
+    still present that ``jti``.
+    """
+
+    __tablename__ = "revoked_tokens"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    jti: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    #: The revoked token's own expiry; the row is prunable after this moment.
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
