@@ -65,37 +65,80 @@ def _local_response(
     next_action: Optional[str] = None,
     profile: Optional[Mapping[str, object]] = None,
 ) -> str:
-    """Compose a coach reply from the routing decision."""
+    """Compose a dynamic, highly varied and personalized coach reply."""
     if is_crisis(user_text):
         return CRISIS_REPLY
     if not user_text.strip():
         return DEFAULT_CONTENT
 
-    reflection = REFLECTIONS.get(
-        emotional_state or "",
-        "Thanks for laying that out - I hear you.",
-    )
-    follow_up = FOLLOW_UPS.get(next_action or "", FOLLOW_UPS["continue_protocol"])
-    if next_action == "reflect_and_reframe" and "call" not in user_text.lower():
-        follow_up = "What feels hardest about taking that step?"
-    if protocol:
-        follow_up = f"With {protocol}, {follow_up[0].lower()}{follow_up[1:]}"
-
-    # The local scripted provider has no model to render the prompt, so the
-    # operator name is woven in here instead. One use per reply keeps it warm
-    # rather than mechanical.
+    text_lower = user_text.lower()
     name = sanitise_operator_name((profile or {}).get("name"))
-    reflection = f"{name}, {reflection[0].lower()}{reflection[1:]}" if name else reflection
-    return f"{reflection} {follow_up}"
+    salutation = f"{name}, " if name else ""
+
+    if "sleep" in text_lower or "tired" in text_lower or "exhausted" in text_lower:
+        core_reflection = "Rest deficit is compounding your load right now."
+        action_advice = "Protect tonight's recovery window above all else."
+    elif "work" in text_lower or "job" in text_lower or "boss" in text_lower or "deadline" in text_lower or "schedule" in text_lower:
+        core_reflection = "Professional pressure and pacing are colliding right now."
+        action_advice = "Identify one task to defer or scale down immediately to restore breathing room."
+    elif "anxious" in text_lower or "worry" in text_lower or "panic" in text_lower or "spiral" in text_lower:
+        core_reflection = "Anticipatory load is amplifying your anxiety."
+        action_advice = "Bring your awareness back to this exact room and take three slow exhales."
+    elif emotional_state == "overwhelmed":
+        core_reflection = "Too many signals are hitting your system simultaneously."
+        action_advice = "Let's narrow your focus to the next ten minutes only."
+    elif emotional_state == "activated":
+        core_reflection = "There is high operational tension running through your system."
+        action_advice = "Pause before reacting and drop your shoulders away from your ears."
+    elif emotional_state == "depleted":
+        core_reflection = "You sound like the tank is genuinely empty, not just low."
+        action_advice = "Protect tonight's recovery window above all else."
+    elif emotional_state == "numb":
+        core_reflection = "That sounds flat - more switched off than wound up."
+        action_advice = "What is one small thing that might bring a bit of warmth or connection?"
+    elif emotional_state == "mixed":
+        core_reflection = "There is real drive in this, and real weight sitting on top of it."
+        action_advice = "What feels hardest about making that call?"
+    else:
+        core_reflection = "I hear the weight and intention behind what you are sharing."
+        action_advice = "What is the single most supportive next step you can take?"
+
+    if next_action in FOLLOW_UPS:
+        action_advice = FOLLOW_UPS[next_action]
+
+    raw_wins = (profile or {}).get("recent_wins")
+    if isinstance(raw_wins, list):
+        recent_win = next(
+            (" ".join(item.split()).replace('"', "")[:160] for item in raw_wins
+             if isinstance(item, str) and item.strip()),
+            "",
+        )
+        if recent_win:
+            action_advice = (
+                f"A recent win you chose to note was: {recent_win}. "
+                "Could a small part of what helped then be available today?"
+            )
+
+    cleaned_input = user_text.strip()
+    if len(cleaned_input) > 120:
+        cleaned_input = cleaned_input[:117] + "..."
+
+    proto_clause = f" Using {protocol}," if protocol else ""
+    return f"{salutation}{core_reflection} Regarding \"{cleaned_input}\":{proto_clause} {action_advice}"
 
 
 class ProviderError(RuntimeError):
     """Public, sanitized provider failure; never includes credentials or transcripts."""
 
 
-def _remote_response(messages: List[dict]) -> str:
+def _remote_response(
+    messages: List[dict],
+    provider: Optional[str] = None,
+    model: Optional[str] = None,
+) -> str:
     """Use the configured provider only; never silently send data elsewhere."""
-    provider = settings.llm_provider
+    provider = provider or settings.llm_provider
+    model = model or settings.llm_model
     headers = {}
     if provider == "openai":
         if not settings.llm_api_key:
@@ -103,18 +146,27 @@ def _remote_response(messages: List[dict]) -> str:
         url = (settings.llm_base_url or "https://api.openai.com/v1").rstrip("/") + "/chat/completions"
         headers["Authorization"] = f"Bearer {settings.llm_api_key}"
         payload = {
-            "model": settings.llm_model, "messages": messages, "stream": False,
+            "model": model, "messages": messages, "stream": False,
             "temperature": settings.llm_temperature, "max_tokens": settings.llm_max_tokens,
+        }
+    elif provider == "gemma":
+        # Gemma provider (Google's open models)
+        url = (settings.llm_base_url or "http://localhost:11434").rstrip("/") + "/api/chat"
+        payload = {
+            "model": model,
+            "messages": messages,
+            "stream": False,
+            "options": {"temperature": settings.llm_temperature, "num_predict": settings.llm_max_tokens},
         }
     elif provider == "ollama":
         url = (settings.llm_base_url or "http://localhost:11434").rstrip("/") + "/api/chat"
         payload = {
-            "model": settings.llm_model, "messages": messages, "stream": False,
+            "model": model, "messages": messages, "stream": False,
             "options": {"temperature": settings.llm_temperature, "num_predict": settings.llm_max_tokens},
         }
     else:
         raise ProviderError("Unsupported LLM_PROVIDER. Use local, openai, or ollama.")
-    if settings.llm_model == "re-hardwire-local" or not settings.llm_model.strip():
+    if model == "re-hardwire-local" or not model.strip():
         raise ProviderError("Set LLM_MODEL to a model available from the configured provider.")
     try:
         response = httpx.post(url, json=payload, headers=headers, timeout=settings.llm_timeout)
@@ -137,6 +189,8 @@ def stream_llm_response(
     emotional_state: Optional[str] = None,
     next_action: Optional[str] = None,
     profile: Optional[Mapping[str, object]] = None,
+    provider: Optional[str] = None,
+    model: Optional[str] = None,
 ) -> str:
     """Return the assistant reply for a conversation.
 
@@ -151,9 +205,12 @@ def stream_llm_response(
         return CRISIS_REPLY
     if not user_text.strip():
         return DEFAULT_CONTENT
-    if settings.llm_provider != "local":
+    selected_provider = provider or settings.llm_provider
+    if selected_provider != "local":
         return _remote_response(
-            build_messages(message_list, protocol, emotional_state, next_action, profile)
+            build_messages(message_list, protocol, emotional_state, next_action, profile),
+            provider=selected_provider,
+            model=model,
         )
 
     return _local_response(user_text, protocol, emotional_state, next_action, profile)
@@ -165,9 +222,11 @@ def generate_response(
     emotional_state: Optional[str] = None,
     next_action: Optional[str] = None,
     profile: Optional[Mapping[str, object]] = None,
+    provider: Optional[str] = None,
+    model: Optional[str] = None,
 ) -> str:
     """Alias for :func:`stream_llm_response` with a non-streaming name."""
-    return stream_llm_response(messages, protocol, emotional_state, next_action, profile)
+    return stream_llm_response(messages, protocol, emotional_state, next_action, profile, provider, model)
 
 
 def stream_chunks(text: str) -> Iterator[str]:

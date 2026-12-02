@@ -7,6 +7,7 @@ import { RouteInspector } from '@/components/chat/RouteInspector';
 import { Card, EmptyState, Icon, Notice, Progress } from '@/components/ui';
 import { SemanticRoutingPanel } from '@/components/chat/SemanticRoutingPanel';
 import { formatPercent } from '@/lib/format';
+import { computeLocalRoute } from '@/lib/offlineRouting';
 
 const sampleInputs = [
   'I am overwhelmed today and everything is too much.',
@@ -35,7 +36,15 @@ export default function LabPage() {
   }, [loadCatalog, loadStats]);
 
   const handlePreview = async (text: string) => {
-    await previewText(text);
+    const online = useSystemStore.getState().status === 'online';
+    if (online) {
+      await previewText(text);
+    } else {
+      const local = computeLocalRoute(text);
+      useProtocolStore.setState({
+        preview: local.routeResponse,
+      });
+    }
   };
 
   const online = connection === 'online';
@@ -72,7 +81,7 @@ export default function LabPage() {
               key={text}
               type="button"
               onClick={() => void handlePreview(text)}
-              disabled={isRouting || !online}
+              disabled={isRouting}
               className={[
                 'rounded-lg border border-edgesoft bg-panelsoft px-3 py-1.5 text-left',
                 'text-xs text-slate-300 transition-colors hover:border-signal-500/40 hover:text-slate-100',

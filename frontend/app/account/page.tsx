@@ -96,6 +96,15 @@ export default function AccountPage() {
         {isLoading && <p className="text-xs text-slate-500">Checking for a synced profile…</p>}
       </section>
 
+      <section className="space-y-4 rounded-xl border border-edge/70 bg-panel/60 p-4">
+        <h2 className="flex items-center gap-2 text-sm font-medium text-slate-200">
+          <Icon name="shield" size={16} /> Connected Accounts &amp; Sign-On
+        </h2>
+        <Notice tone="info">
+          Third-party sign-in is not configured for this deployment. This profile stays on this device and is not linked to Google, GitHub, or Facebook.
+        </Notice>
+      </section>
+
       <section className="space-y-3">
         <h2 className="flex items-center gap-2 text-sm font-medium text-slate-200">
           <Icon name="shield" size={16} /> Optional capabilities

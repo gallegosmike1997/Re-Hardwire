@@ -78,7 +78,8 @@ def client(tmp_path, monkeypatch):
 
     from app.main import app
 
-    with TestClient(app) as test_client:
+    test_host = f"testclient-{tmp_path.name}"
+    with TestClient(app, client=(test_host, 50000)) as test_client:
         # Force middleware stack construction, then clear the rate limiter:
         # it lives on the module-global app and would otherwise carry hits
         # from earlier tests (e.g. the 60-call rate-limit test) into later

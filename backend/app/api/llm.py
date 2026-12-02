@@ -7,9 +7,10 @@ from typing import Annotated, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.llm.client import ProviderError, stream_llm_response
 from app.core.llm.streaming import stream_reply
 from app.core.routing.engine import route_text
@@ -34,6 +35,26 @@ class LLMRequest(BaseModel):
 
     messages: List[LLMMessage] = Field(default_factory=list, max_length=40)
     protocol: Optional[str] = Field(default=None, max_length=100)
+    coaching_context: List[str] = Field(default_factory=list, max_length=3)
+    model: Optional[str] = Field(default=None, max_length=120, pattern=r"^[A-Za-z0-9._:/-]+$")
+    provider: Optional[str] = Field(default=None, max_length=30)
+
+    @field_validator("provider")
+    @classmethod
+    def validate_provider(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        supported = {"local", "openai", "ollama", "gemma"}
+        configured = {item.strip().lower() for item in settings.llm_provider_options}
+        provider = value.strip().lower()
+        if provider not in supported or provider not in configured:
+            raise ValueError("provider is not enabled by the backend")
+        return provider
+
+    @field_validator("coaching_context")
+    @classmethod
+    def bound_coaching_context(cls, entries: List[str]) -> List[str]:
+        return [" ".join(entry.split())[:240] for entry in entries if entry.strip()]
 
 
 def _latest_user_text(payload: LLMRequest) -> str:
@@ -71,6 +92,8 @@ async def generate(
 
     decision = route_text(last_user, payload.protocol)
     profile = await profile_store.load_profile(db, ctx.user.id, ctx.subject)
+    if payload.coaching_context:
+        profile = {**profile, "recent_wins": payload.coaching_context}
 
     try:
         # The provider call is blocking I/O; keep it off the event loop.
@@ -81,6 +104,8 @@ async def generate(
             emotional_state=decision.emotional_state,
             next_action=decision.next_action,
             profile=profile,
+            provider=payload.provider,
+            model=payload.model,
         )
     except ProviderError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from None
@@ -115,6 +140,8 @@ async def generate_stream(
 
     decision = route_text(last_user, payload.protocol)
     profile = await profile_store.load_profile(db, ctx.user.id, ctx.subject)
+    if payload.coaching_context:
+        profile = {**profile, "recent_wins": payload.coaching_context}
     route = {"protocol": decision.protocol, "confidence": decision.confidence,
              "tags": decision.tags, "emotionalState": decision.emotional_state,
              "nextAction": decision.next_action}
@@ -128,6 +155,7 @@ async def generate_stream(
             async for content in stream_reply(
                 [m.model_dump() for m in payload.messages], decision.protocol,
                 decision.emotional_state, decision.next_action, profile,
+                provider=payload.provider, model=payload.model,
             ):
                 yield event("delta", content=content)
         except ProviderError as exc:

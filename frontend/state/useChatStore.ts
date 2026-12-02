@@ -8,8 +8,11 @@ import { create } from 'zustand';
 import { api, type HistoryEntry, type LLMMessage, type RouteResponse } from '@/lib/api';
 import { config } from '@/lib/config';
 import { streamConversation } from '@/lib/stream';
+import { computeLocalRoute } from '@/lib/offlineRouting';
 import { useHistoryStore } from './useHistoryStore';
 import { useProtocolStore } from './useProtocolStore';
+import { useProfileStore } from './useProfileStore';
+import { useSuccessStore } from './useSuccessStore';
 import { getStorage, removeStorage, setStorage } from '@/lib/storage';
 
 let activeRequest: AbortController | null = null;
@@ -64,12 +67,13 @@ function normaliseMessages(messages: unknown): LLMMessage[] {
   });
 }
 
-function offlineCheckIn(): LLMMessage {
+function offlinePersonalizedResponse(userText: string): LLMMessage {
+  const route = computeLocalRoute(userText);
   return {
     role: 'assistant',
     content: [
-      'OFFLINE CHECK-IN',
-      'The coach service is unavailable, so I can’t interpret your message or give a personal response. I won’t guess. You can still choose a short guided practice on this device.',
+      'OFFLINE PERSONALIZED COACHING',
+      route.personalResponse,
       'If you may be in immediate danger, contact local emergency services. In the U.S., call or text 988 for emotional crisis support when a phone connection is available.',
     ].join('\n\n'),
     created_at: stamp(),
@@ -160,6 +164,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
     const userMessage: LLMMessage = { role: 'user', content: body, created_at: stamp() };
     const transcript = [...get().messages, userMessage];
+    const profile = useProfileStore.getState().profile;
+    const coachModel = profile?.preferences.coachModel;
+    const coachProvider = profile?.preferences.coachProvider;
+    const coachingContext = profile?.preferences.personalizedCoachingEnabled === true
+      ? useSuccessStore.getState().wins.slice(0, 3).map((win) => win.text.slice(0, 240))
+      : [];
 
     set({ messages: transcript, input: '', isSending: true, error: null });
     removeStorage(DRAFT_KEY);
@@ -171,7 +181,16 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }
 
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      set({ messages: [...transcript, offlineCheckIn()], isSending: false, error: null, lastRoute: null });
+      const localRoute = computeLocalRoute(body);
+      set({
+        messages: [...transcript, offlinePersonalizedResponse(body)],
+        isSending: false,
+        error: null,
+        lastRoute: localRoute.routeResponse,
+      });
+      if (get().autoRouting && localRoute.protocol?.name) {
+        useProtocolStore.getState().select(localRoute.protocol.name);
+      }
       if (!get().temporaryMode) {
         setStorage(config.storage.conversationKey, {
           messages: get().messages, sessionId: get().sessionId,
@@ -192,17 +211,33 @@ export const useChatStore = create<ChatState>((set, get) => ({
           ...message,
           content: message.content.slice(-MAX_CONTEXT_MESSAGE_CHARS),
         })),
+        ...(typeof coachModel === 'string' ? { model: coachModel } : {}),
+        ...(typeof coachProvider === 'string' ? { provider: coachProvider } : {}),
+        ...(coachingContext.length ? { coaching_context: coachingContext } : {}),
         ...(!get().autoRouting && useProtocolStore.getState().selected
           ? { protocol: useProtocolStore.getState().selected } : {}),
       }, controller.signal, (delta) => {
         content += delta;
         set({ messages: [...transcript, { role: 'assistant', content, created_at }] });
-      }, (route) => set({ lastRoute: route }));
+      }, (route) => {
+        set({ lastRoute: route });
+        if (get().autoRouting && route?.protocol) {
+          useProtocolStore.getState().select(route.protocol);
+        }
+      });
     } catch {
       if (controller.signal.aborted) {
         set({ error: 'Response stopped or timed out. Retry to regenerate it.' });
       } else {
-        set({ messages: [...transcript, offlineCheckIn()], error: null, lastRoute: null });
+        const localRoute = computeLocalRoute(body);
+        set({
+          messages: [...transcript, offlinePersonalizedResponse(body)],
+          error: null,
+          lastRoute: localRoute.routeResponse,
+        });
+        if (get().autoRouting && localRoute.protocol?.name) {
+          useProtocolStore.getState().select(localRoute.protocol.name);
+        }
       }
     } finally {
       clearTimeout(timeout);

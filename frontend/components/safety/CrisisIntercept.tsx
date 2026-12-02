@@ -45,7 +45,7 @@ export function CrisisIntercept({ onSendAnyway, onChoosePractice, onDismiss, onC
       </div>
       <div className="mt-3 flex flex-wrap gap-2 border-t border-white/[0.06] pt-3">
         <Button variant="ghost" size="sm" onClick={onContinueAnyway}>
-          I'm okay, continue
+          I&apos;m okay, continue
         </Button>
         <Button variant="ghost" size="sm" onClick={onSendAnyway}>
           Send anyway

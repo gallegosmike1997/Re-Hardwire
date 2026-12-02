@@ -1,48 +1,56 @@
-const BACKUP_FORMAT = 're-hardwire-encrypted-backup';
-const BACKUP_DATA_FORMAT = 're-hardwire-local-data';
-const BACKUP_VERSION = 1;
-const KDF_ITERATIONS = 310_000;
-const MIN_KDF_ITERATIONS = 100_000;
-const MAX_KDF_ITERATIONS = 600_000;
-const MAX_BACKUP_BYTES = 50 * 1024 * 1024;
-const MAX_BACKUP_PLAINTEXT_BYTES = 37 * 1024 * 1024;
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
+/** Client-side encrypted backup and restoration for the active local profile. */
+import { config } from './config';
+import { getStorage, setStorage } from './storage';
 
-export const MAX_ENCRYPTED_BACKUP_BYTES = MAX_BACKUP_BYTES;
-
-function getCrypto(): Crypto {
-  const webCrypto = globalThis.crypto;
-  if (!webCrypto?.subtle) throw new Error('This browser does not support encrypted backups.');
-  return webCrypto;
+export interface AppBackupBundle {
+  version: string;
+  createdAt: string;
+  supportPlan?: unknown;
+  boundaries?: unknown;
+  careNetwork?: unknown;
+  profile?: unknown;
+  wins?: unknown;
 }
+
+export interface BackupRestoreResult {
+  count: number;
+  legacyUnencrypted: boolean;
+}
+
+export const MAX_ENCRYPTED_BACKUP_BYTES = 50 * 1024 * 1024;
+
+const BACKUP_VERSION = 2;
+const KDF_ITERATIONS = 310_000;
+const SALT_BYTES = 16;
+const IV_BYTES = 12;
 
 function toBase64(bytes: Uint8Array): string {
   let binary = '';
-  const chunkSize = 0x8000;
-  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  for (let index = 0; index < bytes.length; index += 1) {
+    binary += String.fromCharCode(bytes[index]);
   }
   return btoa(binary);
 }
 
 function fromBase64(value: string): Uint8Array {
-  const binary = atob(value);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-  return bytes;
+  return Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
 }
 
-function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  const owned = new ArrayBuffer(bytes.byteLength);
-  new Uint8Array(owned).set(bytes);
-  return owned;
+function asArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 }
 
-async function deriveKey(passphrase: string, salt: Uint8Array, iterations: number, webCrypto: Crypto): Promise<CryptoKey> {
-  const material = await webCrypto.subtle.importKey('raw', encoder.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
-  return webCrypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt: toArrayBuffer(salt), iterations, hash: 'SHA-256' },
+async function deriveEncryptionKey(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
+  if (!globalThis.crypto?.subtle) throw new Error('Secure backup encryption is unavailable in this browser.');
+  const material = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(passphrase),
+    'PBKDF2',
+    false,
+    ['deriveKey'],
+  );
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: asArrayBuffer(salt), iterations: KDF_ITERATIONS, hash: 'SHA-256' },
     material,
     { name: 'AES-GCM', length: 256 },
     false,
@@ -50,114 +58,85 @@ async function deriveKey(passphrase: string, salt: Uint8Array, iterations: numbe
   );
 }
 
-function collectEntries(): Record<string, string> {
-  const entries: Record<string, string> = {};
-  for (let index = 0; index < localStorage.length; index += 1) {
-    const key = localStorage.key(index);
-    if (!key?.startsWith('re-hardwire-')) continue;
-    const value = localStorage.getItem(key);
-    if (value !== null) entries[key] = value;
-  }
-  return entries;
-}
-
 export async function createEncryptedBackup(passphrase: string): Promise<string> {
-  const webCrypto = getCrypto();
-  const salt = webCrypto.getRandomValues(new Uint8Array(16));
-  const iv = webCrypto.getRandomValues(new Uint8Array(12));
-  const key = await deriveKey(passphrase, salt, KDF_ITERATIONS, webCrypto);
-  const plaintext = encoder.encode(JSON.stringify({
-    format: BACKUP_DATA_FORMAT,
-    version: BACKUP_VERSION,
-    exportedAt: new Date().toISOString(),
-    entries: collectEntries(),
-  }));
-  if (plaintext.byteLength > MAX_BACKUP_PLAINTEXT_BYTES) {
-    throw new Error('Local data is too large for one encrypted backup. Export or clear older data first.');
-  }
-  const ciphertext = await webCrypto.subtle.encrypt(
-    { name: 'AES-GCM', iv: toArrayBuffer(iv) }, key, plaintext,
-  );
+  if (passphrase.length < 12) throw new Error('Use a passphrase with at least 12 characters.');
 
-  const backup = JSON.stringify({
-    format: BACKUP_FORMAT,
-    version: BACKUP_VERSION,
-    kdf: 'PBKDF2-SHA-256',
-    iterations: KDF_ITERATIONS,
-    cipher: 'AES-256-GCM',
-    salt: toBase64(salt),
-    iv: toBase64(iv),
-    ciphertext: toBase64(new Uint8Array(ciphertext)),
-  }, null, 2);
-  if (encoder.encode(backup).byteLength > MAX_BACKUP_BYTES) {
-    throw new Error('The encrypted backup exceeds the 50 MB size limit.');
-  }
-  return backup;
-}
-
-export async function restoreEncryptedBackup(backupText: string, passphrase: string): Promise<number> {
-  const webCrypto = getCrypto();
-  if (backupText.length > MAX_BACKUP_BYTES || encoder.encode(backupText).byteLength > MAX_BACKUP_BYTES) {
+  const bundle: AppBackupBundle = {
+    version: config.app.version,
+    createdAt: new Date().toISOString(),
+    supportPlan: getStorage(config.storage.supportPlanKey),
+    boundaries: getStorage('rehardwire_boundaries_v1'),
+    careNetwork: getStorage('rehardwire_care_network_v1'),
+    profile: getStorage(config.storage.profileKey),
+    wins: getStorage(config.storage.winsKey),
+  };
+  const plaintext = new TextEncoder().encode(JSON.stringify(bundle));
+  if (plaintext.byteLength > MAX_ENCRYPTED_BACKUP_BYTES) {
     throw new Error('This backup exceeds the 50 MB size limit.');
   }
 
-  let envelope: Record<string, unknown>;
-  try {
-    envelope = JSON.parse(backupText) as Record<string, unknown>;
-  } catch {
-    throw new Error('This file is not a valid Re-Hardwire backup.');
-  }
-  const iterations = Number(envelope.iterations);
-  if (envelope.format !== BACKUP_FORMAT || envelope.version !== BACKUP_VERSION
-    || envelope.kdf !== 'PBKDF2-SHA-256' || envelope.cipher !== 'AES-256-GCM'
-    || !Number.isInteger(iterations) || iterations < MIN_KDF_ITERATIONS || iterations > MAX_KDF_ITERATIONS
-    || typeof envelope.salt !== 'string' || typeof envelope.iv !== 'string'
-    || typeof envelope.ciphertext !== 'string') {
-    throw new Error('This backup format is unsupported or incomplete.');
-  }
+  const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
+  const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
+  const key = await deriveEncryptionKey(passphrase, salt);
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: asArrayBuffer(iv) }, key, asArrayBuffer(plaintext),
+  ));
+  return JSON.stringify({
+    version: BACKUP_VERSION,
+    algorithm: 'AES-GCM',
+    kdf: 'PBKDF2-SHA-256',
+    iterations: KDF_ITERATIONS,
+    salt: toBase64(salt),
+    iv: toBase64(iv),
+    ciphertext: toBase64(ciphertext),
+  }, null, 2);
+}
 
-  let payloadText: string;
-  try {
-    const salt = fromBase64(envelope.salt);
-    const iv = fromBase64(envelope.iv);
-    const ciphertext = fromBase64(envelope.ciphertext);
-    if (salt.length !== 16 || iv.length !== 12) throw new Error('Invalid backup parameters.');
-    const key = await deriveKey(passphrase, salt, iterations, webCrypto);
-    const plaintext = await webCrypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: toArrayBuffer(iv) }, key, toArrayBuffer(ciphertext),
-    );
-    payloadText = decoder.decode(plaintext);
-  } catch {
-    throw new Error('Could not unlock this backup. Check the passphrase and try again.');
-  }
+function applyBundle(bundle: AppBackupBundle): number {
+  let count = 0;
+  if (bundle.supportPlan !== undefined) { setStorage(config.storage.supportPlanKey, bundle.supportPlan); count += 1; }
+  if (bundle.boundaries !== undefined) { setStorage('rehardwire_boundaries_v1', bundle.boundaries); count += 1; }
+  if (bundle.careNetwork !== undefined) { setStorage('rehardwire_care_network_v1', bundle.careNetwork); count += 1; }
+  if (bundle.profile !== undefined) { setStorage(config.storage.profileKey, bundle.profile); count += 1; }
+  if (bundle.wins !== undefined) { setStorage(config.storage.winsKey, bundle.wins); count += 1; }
+  return count;
+}
 
-  let payload: Record<string, unknown>;
+export async function restoreEncryptedBackup(
+  fileText: string,
+  passphrase: string,
+): Promise<BackupRestoreResult> {
+  if (new TextEncoder().encode(fileText).byteLength > MAX_ENCRYPTED_BACKUP_BYTES) {
+    throw new Error('This backup exceeds the 50 MB size limit.');
+  }
   try {
-    payload = JSON.parse(payloadText) as Record<string, unknown>;
-  } catch {
-    throw new Error('The decrypted backup data is damaged.');
-  }
-  if (payload.format !== BACKUP_DATA_FORMAT || payload.version !== BACKUP_VERSION
-    || !payload.entries || typeof payload.entries !== 'object' || Array.isArray(payload.entries)) {
-    throw new Error('The decrypted backup has an unsupported data format.');
-  }
-
-  const entries = Object.entries(payload.entries as Record<string, unknown>);
-  if (entries.some(([key, value]) => !key.startsWith('re-hardwire-') || typeof value !== 'string')) {
-    throw new Error('The backup contains an invalid local data entry.');
-  }
-
-  const restoredKeys = new Set(entries.map(([key]) => key));
-  const previousEntries = collectEntries();
-  try {
-    for (const key of Object.keys(previousEntries)) {
-      if (!restoredKeys.has(key)) localStorage.removeItem(key);
+    const parsed = JSON.parse(fileText) as Record<string, unknown>;
+    if (parsed.version === 1 && typeof parsed.data === 'string') {
+      const legacy = JSON.parse(decodeURIComponent(atob(parsed.data))) as AppBackupBundle;
+      return { count: applyBundle(legacy), legacyUnencrypted: true };
     }
-    for (const [key, value] of entries) localStorage.setItem(key, value as string);
-  } catch {
-    for (const key of Object.keys(collectEntries())) localStorage.removeItem(key);
-    for (const [key, value] of Object.entries(previousEntries)) localStorage.setItem(key, value);
-    throw new Error('The browser could not store this backup. Your existing local data was restored.');
+    if (parsed.version !== BACKUP_VERSION || parsed.algorithm !== 'AES-GCM'
+      || parsed.kdf !== 'PBKDF2-SHA-256' || typeof parsed.salt !== 'string'
+      || typeof parsed.iv !== 'string' || typeof parsed.ciphertext !== 'string'
+      || typeof parsed.iterations !== 'number' || parsed.iterations < 100_000
+      || parsed.iterations > 1_000_000) {
+      throw new Error('Invalid or unsupported encrypted backup format.');
+    }
+    if (passphrase.length < 12) throw new Error('Enter the backup passphrase.');
+
+    const key = await deriveEncryptionKey(passphrase, fromBase64(parsed.salt));
+    const plaintext = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: asArrayBuffer(fromBase64(parsed.iv)) },
+      key,
+      asArrayBuffer(fromBase64(parsed.ciphertext)),
+    );
+    const bundle = JSON.parse(new TextDecoder().decode(plaintext)) as AppBackupBundle;
+    if (!bundle || typeof bundle !== 'object') throw new Error('Invalid backup bundle.');
+    return { count: applyBundle(bundle), legacyUnencrypted: false };
+  } catch (error) {
+    if (error instanceof Error && (error.message.startsWith('Invalid') || error.message.startsWith('Enter '))) {
+      throw error;
+    }
+    throw new Error('Could not decrypt this backup. Check the passphrase and file.');
   }
-  return entries.length;
 }
