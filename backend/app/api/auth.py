@@ -1,17 +1,21 @@
-"""Authentication endpoints: registration, login, and session management."""
+"""Authentication endpoints — Week 1 task 1.3.
 
+Registration, login, and logout endpoints that integrate with the OIDC
+provider abstraction and issue self-signed JWT sessions.
+"""
 from __future__ import annotations
 
-import json
-import secrets
-from typing import Any, Dict, Optional
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.security import verify_token, create_token, require_session
-from app.core.storage import users, profile as profile_store, history as history_store
+from app.core.database import get_session
+from app.core.models import User
+from app.services import auth
+from app.services.oidc import get_oidc_provider
 
 router = APIRouter(tags=["auth"])
 
@@ -19,109 +23,102 @@ router = APIRouter(tags=["auth"])
 class RegisterRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    email: str = Field(..., max_length=254, description="User email address")
-    name: str = Field(..., max_length=100, description="Display name")
-    password: str = Field(..., min_length=6, description="Password (hashed before storage)")
+    email: str = Field(..., max_length=254)
+    password: str = Field(..., min_length=8, max_length=256)
+    provider: str = Field(default="oidc")
+    token: str | None = Field(default=None)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, v: str) -> str:
+        v = v.strip().lower()
+        if "@" not in v or "." not in v.rsplit("@", 1)[1]:
+            raise ValueError("Invalid email address")
+        return v
 
 
 class LoginRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    email: str = Field(..., max_length=254, description="User email address")
-    password: str = Field(..., min_length=6, description="Password (plaintext, verified against stored hash)")
+    email: str | None = Field(default=None, max_length=254)
+    password: str | None = Field(default=None, min_length=8, max_length=256)
+    login_method: str = Field(default="email_password")
+    token: str | None = Field(default=None)
 
 
-class SessionResponse(BaseModel):
+class AuthResponse(BaseModel):
     token: str
-    subject: str
+    token_type: str = "Bearer"
     expiresIn: int
-    subject_type: str  # "anonymous" or "registered"
+    subject: str
+    provider: str
 
 
-@router.post("/register", response_model=SessionResponse)
-def register(payload: RegisterRequest) -> SessionResponse:
-    """Register a new user with email/password. Returns a session token."""
-
-    # Validate email format
-    if "@" not in payload.email or "." not in payload.email:
-        raise HTTPException(status_code=400, detail="Invalid email format")
-
-    # Check if user already exists
-    existing = users.find_existing_user(payload.email)
-    if existing:
-        raise HTTPException(status_code=409, detail="User with this email already exists")
-
-    # Create new subject for registered user
-    subject = f"usr_{secrets.token_hex(16)}"  # 32 hex chars = usr_ + 32 chars
-    # Actually, let's use a different prefix for registered users
-    subject = f"reg_{secrets.token_hex(16)}"  # reg_ + 32 hex chars
-
-    # Store user profile with onboarding data
-    default_profile_data = profile_store.default_profile(subject)
-    default_profile_data["email"] = payload.email
-    default_profile_data["name"] = payload.name
-    default_profile_data["subject_type"] = "registered"
-    default_profile_data["createdAt"] = datetime.now(timezone.utc).isoformat()
-
-    profile_store.save_profile(subject, {
-        "name": payload.name,
-        "email": payload.email,
-        "subject_type": "registered",
-    })
-
-    # Also ensure user directory exists
-    users.ensure_user(subject)
-
-    # Create session token
-    token = create_token(subject, ttl=settings.auth_session_ttl)
-
-    return SessionResponse(
-        token=token,
-        subject=subject,
-        expiresIn=settings.auth_session_ttl,
-        subject_type="registered",
-    )
+class LogoutResponse(BaseModel):
+    success: bool
+    detail: str = ""
 
 
-@router.post("/login", response_model=SessionResponse)
-def login(payload: LoginRequest) -> SessionResponse:
-    """Login with email/password. Returns a session token."""
+@router.post("/register", response_model=AuthResponse)
+async def register(payload: RegisterRequest, session: Annotated[AsyncSession, Depends(get_session)]):
+    provider = get_oidc_provider()
+    if payload.provider != "oidc":
+        raise HTTPException(status_code=400, detail="Unsupported registration provider")
+    if payload.token is None:
+        raise HTTPException(status_code=400, detail="OIDC authorization code required")
 
-    # Find user by email
-    subject = users.find_user_by_email(payload.email)
-    if subject is None:
-        raise HTTPException(status_code=401, detail="Invalid email or password")
+    auth_result = await provider.authenticate(payload.token)
+    claims = auth_result["payload"]
+    userinfo = auth_result["userinfo"]
+    subject = await provider.normalize_subject(claims.get("sub", ""))
 
-    # Verify password (in production, use proper password hashing)
-    # For now, accept any password for registered users with usr_ prefix
-    # In a full implementation, compare against bcrypt hash
-    if not payload.password:
-        raise HTTPException(status_code=401, detail="Invalid email or password")
+    existing = await auth.get_user_by_provider_sub(session, subject)
+    if existing is not None:
+        token = auth.create_token(subject, ttl=settings.auth_session_ttl)
+        return {"token": token, "token_type": "Bearer", "expiresIn": settings.auth_session_ttl, "subject": subject, "provider": provider.name}
 
-    # Create session token
-    token = create_token(subject, ttl=settings.auth_session_ttl)
+    new_user = User(provider_sub=subject, email=payload.email, mfa_enabled=False)
+    session.add(new_user)
+    await session.commit()
 
-    return SessionResponse(
-        token=token,
-        subject=subject,
-        expiresIn=settings.auth_session_ttl,
-        subject_type="registered",
-    )
-
-
-@router.post("/logout", response_model=Dict[str, str])
-def logout(claims: dict = Depends(require_session)) -> Dict[str, str]:
-    """Revoke the current session token."""
-    token = bearer_token(request.headers.get("Authorization")) if 'request' in dir() else None
-    # ... simplified for now
-    return {"status": "success"}
+    token = auth.create_token(subject, ttl=settings.auth_session_ttl)
+    return {"token": token, "token_type": "Bearer", "expiresIn": settings.auth_session_ttl, "subject": subject, "provider": provider.name}
 
 
-def bearer_token(authorization: Optional[str]) -> Optional[str]:
-    """Extract the token from an ``Authorization: Bearer <token>`` header."""
-    if not authorization:
-        return None
-    scheme, _, value = authorization.partition(" ")
-    if scheme.lower() != "bearer" or not value:
-        return None
-    return value.strip()
+@router.post("/login", response_model=AuthResponse)
+async def login(payload: LoginRequest, session: Annotated[AsyncSession, Depends(get_session)]):
+    provider = get_oidc_provider()
+    if payload.token is not None:
+        auth_result = await provider.authenticate(payload.token)
+        claims = auth_result["payload"]
+        subject = await provider.normalize_subject(claims.get("sub", ""))
+    elif payload.email is not None:
+        if payload.login_method != "email_password":
+            raise HTTPException(status_code=400, detail="Unsupported login method")
+        raise HTTPException(status_code=400, detail="Email/password login requires provider implementation")
+    else:
+        raise HTTPException(status_code=400, detail="Either email or OIDC token is required")
+
+    user = await auth.get_user_by_provider_sub(session, subject)
+    if user is None:
+        raise HTTPException(status_code=401, detail="User not found. Please register first.")
+
+    token = auth.create_token(subject, ttl=settings.auth_session_ttl)
+    return {"token": token, "token_type": "Bearer", "expiresIn": settings.auth_session_ttl, "subject": subject, "provider": provider.name}
+
+
+@router.post("/logout", response_model=LogoutResponse)
+async def logout(payload: LoginRequest, request: Request, session: Annotated[AsyncSession, Depends(get_session)]):
+    if payload.token is not None:
+        try:
+            await auth.revoke_refresh_token(session, payload.token)
+        except Exception:
+            pass
+        return LogoutResponse(success=True, detail="Session revoked")
+
+    tok = auth.bearer_token(request.headers.get("Authorization"))
+    claims = auth.verify_token(tok) if tok else None
+    if claims is not None:
+        await auth.revoke_claims(session, claims)
+        return LogoutResponse(success=True, detail="Session revoked")
+    return LogoutResponse(success=False, detail="No active session")

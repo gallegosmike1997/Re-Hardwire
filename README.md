@@ -13,6 +13,7 @@ The app is for education and self-guided support. It does not diagnose, provide 
 - `docs/RELEASE_AND_DEPLOYMENT.md`: stable/beta branch flow and web/Android/iOS release setup.
 - `docs/API.md`: API discovery and versioned capabilities contract.
 - `docs/OFFLINE_AND_DEPLOYMENT.md`: offline and packaging notes.
+- `docs/REVIEW_PACKAGE.md`: security-review package — architecture, data flow, required environment variables, and open issues for the auth/storage hardening.
 
 Next.js/Capacitor is the current frontend. The former Streamlit implementation is historical and is not the supported launch path.
 

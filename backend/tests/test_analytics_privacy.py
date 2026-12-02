@@ -42,9 +42,9 @@ class TestAnalyticsScrubbing:
         assert save["payload"].get("messages_count") == 1
         assert "messages" not in save["payload"]
 
-    def test_stats_refuse_outside_development(self, client, monkeypatch):
+    def test_stats_refuse_outside_development(self, client, auth_headers, monkeypatch):
         from app.core import config as config_module
 
         monkeypatch.setattr(config_module.settings, "app_env", "staging", raising=False)
-        response = client.get("/api/route/stats")
+        response = client.get("/api/route/stats", headers=auth_headers)
         assert response.status_code == 403

@@ -1,11 +1,13 @@
-"""Conversation history endpoints."""
+"""Conversation history endpoints, scoped to the verified session subject."""
 from __future__ import annotations
 
-from typing import List, Literal, Optional
+from typing import Annotated, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.database import get_session
 from app.core.storage import history as store
 from app.services import analytics, auth
 
@@ -32,20 +34,25 @@ class HistoryCreate(BaseModel):
 
 
 @router.get("")
-def list_sessions(
+async def list_sessions(
+    db: Annotated[AsyncSession, Depends(get_session)],
+    ctx: auth.SessionContext = Depends(auth.require_session),
     sessionId: Optional[str] = Query(default=None, max_length=100),
-    claims: dict = Depends(auth.require_session),
 ) -> List[dict]:
-    """List stored sessions, newest first, optionally filtered by sessionId."""
-    subject = auth.subject_of(claims)
-    return store.list_history(subject, sessionId)
+    """List the caller's stored sessions, newest first, optionally filtered."""
+    return await store.list_history(db, ctx.user.id, sessionId)
 
 
 @router.post("")
-def create_session(payload: HistoryCreate, claims: dict = Depends(auth.require_session)) -> dict:
-    """Persist a session and return the stored record."""
-    subject = auth.subject_of(claims)
-    record = store.save_history(subject, payload.model_dump(by_alias=True))
+async def create_session(
+    payload: HistoryCreate,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    ctx: auth.SessionContext = Depends(auth.require_session),
+) -> dict:
+    """Persist a session for the caller and return the stored record."""
+    record = await store.save_history(
+        db, ctx.user.id, payload.model_dump(by_alias=True)
+    )
     analytics.record_event(
         "history.save",
         {"sessionId": record["sessionId"], "messages_count": len(record["messages"])},
@@ -54,20 +61,26 @@ def create_session(payload: HistoryCreate, claims: dict = Depends(auth.require_s
 
 
 @router.get("/{entry_id}")
-def get_session(entry_id: str, claims: dict = Depends(auth.require_session)) -> dict:
-    """Fetch a single stored session."""
-    subject = auth.subject_of(claims)
-    record = store.get_history(subject, entry_id)
+async def read_session(
+    entry_id: str,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    ctx: auth.SessionContext = Depends(auth.require_session),
+) -> dict:
+    """Fetch a single stored session owned by the caller."""
+    record = await store.get_history(db, ctx.user.id, entry_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Session not found")
     return record
 
 
 @router.delete("/{entry_id}")
-def delete_session(entry_id: str, claims: dict = Depends(auth.require_session)) -> dict:
-    """Delete a stored session."""
-    subject = auth.subject_of(claims)
-    if not store.delete_history(subject, entry_id):
+async def delete_session(
+    entry_id: str,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    ctx: auth.SessionContext = Depends(auth.require_session),
+) -> dict:
+    """Delete a stored session owned by the caller."""
+    if not await store.delete_history(db, ctx.user.id, entry_id):
         raise HTTPException(status_code=404, detail="Session not found")
-    analytics.record_event("history.delete", {"id": entry_id})
+    analytics.record_event("history.delete", {"id": entry_id[:12]})
     return {"deleted": True, "id": entry_id}

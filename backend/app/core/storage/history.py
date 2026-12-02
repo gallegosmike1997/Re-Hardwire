@@ -1,86 +1,61 @@
-"""Conversation history persistence.
+"""Conversation history persistence on the relational store.
 
-Records match the ``HistoryEntry`` interface in ``frontend/lib/api.ts``::
+Rows live in ``history_entries``, scoped to one ``subject_id`` (the users.id
+of the verified session). Records match the ``HistoryEntry`` interface in
+``frontend/lib/api.ts``::
 
     { id, sessionId, messages: [{ role, content, created_at }],
       createdAt, protocolUsed }
 
-Field names stay camelCase in the stored JSON so the API can return them
-untouched.
+Message transcripts are sealed through :mod:`app.core.encryption`
+(encrypted when FIELD_ENCRYPTION_KEY is set).
 """
 from __future__ import annotations
 
+import json
+import uuid as uuid_module
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import Any, List, Optional
+from uuid import UUID
+
+from sqlalchemy import delete as sa_delete
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-
-from . import users
-from ._json import new_id, read_json, write_json
-
-
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+from app.core.encryption import seal, unseal
+from app.core.models import HistoryEntry
 
 
-def _load_all(subject: str) -> List[dict]:
-    records = read_json(users.history_file(subject), [])
-    return records if isinstance(records, list) else []
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
 
 
-def list_history(subject: str, session_id: Optional[str] = None) -> List[dict]:
-    """Return the subject's stored sessions, newest first, optionally filtered."""
-    records = _load_all(subject)
-    if session_id:
-        records = [item for item in records if item.get("sessionId") == session_id]
-    records.sort(key=lambda item: item.get("createdAt", ""), reverse=True)
-    return records[: settings.history_limit]
+def _record_to_dict(row: HistoryEntry) -> dict:
+    messages: List[dict] = []
+    try:
+        decoded = unseal(row.messages_enc)
+        if decoded:
+            loaded = json.loads(decoded)
+            if isinstance(loaded, list):
+                messages = loaded
+    except ValueError:
+        messages = []
 
-
-def get_history(subject: str, entry_id: str) -> Optional[dict]:
-    """Return a single session by its record id within the subject's store."""
-    for item in _load_all(subject):
-        if item.get("id") == entry_id:
-            return item
-    return None
-
-
-def save_history(subject: str, session: dict) -> dict:
-    """Persist a session for ``subject``, assigning an id and timestamps."""
-    records = _load_all(subject)
-
-    record = {
-        "id": session.get("id") or new_id("session", [r.get("id", "") for r in records]),
-        "sessionId": session.get("sessionId") or new_id("thread"),
-        "messages": _normalise_messages(session.get("messages")),
-        "createdAt": session.get("createdAt") or _now(),
-        "protocolUsed": session.get("protocolUsed"),
+    return {
+        "id": str(row.id),
+        "sessionId": row.session_id,
+        "messages": messages,
+        "createdAt": row.created_at.isoformat() if row.created_at else "",
+        "protocolUsed": row.protocol_used,
     }
 
-    for index, item in enumerate(records):
-        if item.get("id") == record["id"]:
-            records[index] = record
-            break
-    else:
-        records.append(record)
 
-    write_json(users.history_file(subject), records[-settings.history_limit :])
-    return record
-
-
-def delete_history(subject: str, entry_id: str) -> bool:
-    """Remove a session from the subject's store. True when something was deleted."""
-    records = _load_all(subject)
-    remaining = [item for item in records if item.get("id") != entry_id]
-    if len(remaining) == len(records):
-        return False
-    write_json(users.history_file(subject), remaining)
-    return True
-
-
-def clear_history(subject: str) -> None:
-    """Remove every stored session for the subject."""
-    write_json(users.history_file(subject), [])
+def _parse_entry_id(entry_id: str) -> UUID | None:
+    try:
+        return uuid_module.UUID(str(entry_id))
+    except (ValueError, TypeError, AttributeError):
+        return None
 
 
 def _normalise_messages(messages: Optional[List[dict]]) -> List[dict]:
@@ -93,7 +68,109 @@ def _normalise_messages(messages: Optional[List[dict]]) -> List[dict]:
             {
                 "role": str(message.get("role", "user")),
                 "content": str(message.get("content", "")),
-                "created_at": message.get("created_at") or _now(),
+                "created_at": message.get("created_at")
+                or _now().isoformat(),
             }
         )
     return normalised
+
+
+async def list_history(
+    db: AsyncSession, user_id: UUID, session_id: Optional[str] = None
+) -> List[dict]:
+    """Return the subject's stored sessions, newest first, optionally filtered."""
+    query = (
+        select(HistoryEntry)
+        .where(HistoryEntry.subject_id == user_id)
+        .order_by(HistoryEntry.created_at.desc(), HistoryEntry.id.desc())
+        .limit(settings.history_limit)
+    )
+    if session_id:
+        query = query.where(HistoryEntry.session_id == session_id)
+    result = await db.execute(query)
+    return [_record_to_dict(row) for row in result.scalars().all()]
+
+
+async def get_history(db: AsyncSession, user_id: UUID, entry_id: str) -> Optional[dict]:
+    """Return a single session by its record id within the subject's rows."""
+    parsed = _parse_entry_id(entry_id)
+    if parsed is None:
+        return None
+    result = await db.execute(
+        select(HistoryEntry).where(
+            HistoryEntry.subject_id == user_id,
+            HistoryEntry.id == parsed,
+        )
+    )
+    row = result.scalar_one_or_none()
+    return _record_to_dict(row) if row is not None else None
+
+
+async def save_history(db: AsyncSession, user_id: UUID, session: dict) -> dict:
+    """Persist a session for ``subject``, assigning an id and timestamps."""
+    record_id: UUID | None = None
+    if session.get("id"):
+        record_id = _parse_entry_id(session["id"])
+
+    row: Optional[HistoryEntry] = None
+    if record_id is not None:
+        result = await db.execute(
+            select(HistoryEntry).where(
+                HistoryEntry.subject_id == user_id,
+                HistoryEntry.id == record_id,
+            )
+        )
+        row = result.scalar_one_or_none()
+
+    messages = _normalise_messages(session.get("messages"))
+    if row is None:
+        row = HistoryEntry(
+            subject_id=user_id,
+            session_id=session.get("sessionId") or f"thread_{uuid_module.uuid4().hex[:12]}",
+            messages_enc=seal(json.dumps(messages, ensure_ascii=False)),
+            protocol_used=session.get("protocolUsed"),
+            created_at=_parse_created_at(session.get("createdAt")) or _now(),
+        )
+        db.add(row)
+    else:
+        row.session_id = session.get("sessionId") or row.session_id
+        row.messages_enc = seal(json.dumps(messages, ensure_ascii=False))
+        row.protocol_used = session.get("protocolUsed") or row.protocol_used
+
+    await db.commit()
+    await db.refresh(row)
+    return _record_to_dict(row)
+
+
+def _parse_created_at(value: Any) -> Optional[datetime]:
+    """Accept a client-supplied ISO timestamp; reject anything else."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+async def delete_history(db: AsyncSession, user_id: UUID, entry_id: str) -> bool:
+    """Remove a session from the subject's rows. True when something was deleted."""
+    parsed = _parse_entry_id(entry_id)
+    if parsed is None:
+        return False
+    result = await db.execute(
+        sa_delete(HistoryEntry).where(
+            HistoryEntry.subject_id == user_id,
+            HistoryEntry.id == parsed,
+        )
+    )
+    await db.commit()
+    return (result.rowcount or 0) > 0
+
+
+async def clear_history(db: AsyncSession, user_id: UUID) -> None:
+    """Remove every stored session for the subject."""
+    await db.execute(sa_delete(HistoryEntry).where(HistoryEntry.subject_id == user_id))
+    await db.commit()

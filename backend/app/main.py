@@ -1,72 +1,103 @@
 """Re-Hardwire FastAPI application entry point."""
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.api.history import router as history_router
+from app.api.auth import router as auth_router
 from app.api.capabilities import router as capabilities_router
+from app.api.history import router as history_router
 from app.api.llm import router as llm_router
+from app.api.mfa import router as mfa_router
 from app.api.profile import router as profile_router
 from app.api.route import router as route_router
 from app.api.session import router as session_router
 from app.api.tts import router as tts_router
 from app.core.config import settings
+from app.core import encryption
+from app.core.database import dispose_db, init_db
 from app.rate_limit import RateLimitMiddleware
 from app.services import analytics
+from app.services.oidc import OIDCAuthProvider, init_oidc_provider
 
-
-# Production startup guard.
-# The backend may start in production only when:
-#   1. AUTH_SECRET is set (enforced in config.py), AND
-#   2. A RE_HARDWIRE_SUBJECT_ID is provided (per-user isolation).
+# Production stays disabled until the security review of the new auth and
+# storage layers has passed. Operators who accept the documented open issues
+# (docs/REVIEW_PACKAGE.md) can opt in explicitly with ALLOW_PRODUCTION_STARTUP.
 if settings.app_env in {"prod", "production"}:
-    if not settings.auth_secret:
+    problems: list[str] = []
+    if not settings.allow_production_startup:
         raise RuntimeError(
-            "Production mode requires a valid AUTH_SECRET. Set it via the "
-            "AUTH_SECRET environment variable or .env file."
+            "Production startup is disabled pending security review. "
+            "See docs/REVIEW_PACKAGE.md for the current state and open issues; "
+            "set ALLOW_PRODUCTION_STARTUP=true to accept them explicitly."
         )
-    if not settings.subject_id:
-        raise RuntimeError(
-            "Production mode requires RE_HARDWIRE_SUBJECT_ID to identify the "
-            "per-user data directory. Set it via the RE_HARDWIRE_SUBJECT_ID "
-            "environment variable or .env file."
+    if not settings.auth_secret_configured:
+        problems.append(
+            "AUTH_SECRET must be set to a stable secret of at least 32 characters "
+            "(the per-process random development fallback breaks multi-worker auth)."
         )
-    # At this point per-user storage under users_dir/<subject_id>/ is active;
-    # the shared top-level data dir is still writable but should not be used
-    # for new data.
-
+    if not encryption.is_configured():
+        problems.append(
+            "FIELD_ENCRYPTION_KEY must be configured in production; without it "
+            "profile, history and MFA fields are stored as plaintext."
+        )
+    if problems:
+        raise RuntimeError("Production startup blocked: " + "; ".join(problems))
 if "*" in settings.cors_origins:
     raise RuntimeError("CORS_ORIGINS must list explicit trusted origins; wildcard access is disabled.")
 
 
-class RequestBodyLimitMiddleware:
-    """Reject oversized API bodies before Pydantic or endpoints process them."""
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    settings.ensure_dirs()
+    await init_db()
+    analytics.record_event("app.start", {"engine": settings.engine})
+    try:
+        provider = OIDCAuthProvider(
+            name=settings.oidc_provider_name,
+            issuer=settings.oidc_provider_issuer,
+            client_id=settings.oidc_client_id,
+            client_secret=settings.oidc_client_secret,
+            authorization_endpoint=settings.oidc_auth_endpoint,
+            token_endpoint=settings.oidc_token_endpoint,
+            userinfo_endpoint=settings.oidc_userinfo_endpoint,
+            jwks_uri=settings.oidc_jwks_uri,
+            revoke_endpoint=settings.oidc_revocation_endpoint,
+        )
+        init_oidc_provider(provider)
+        analytics.record_event("auth.oidc_provider", {"provider": settings.oidc_provider_name})
+    except Exception as e:
+        analytics.record_event("auth.oidc_provider", {"error": str(e)})
+    yield
+    await dispose_db()
 
-    def __init__(self, app: ASGIApp, max_body_bytes: int = 1_048_576) -> None:
+
+class RequestBodyLimitMiddleware:
+    """Reject /api bodies above 1 MiB (declared or streamed)."""
+
+    MAX_BODY_BYTES = 1_048_576
+
+    def __init__(self, app: ASGIApp) -> None:
         self.app = app
-        self.max_body_bytes = max_body_bytes
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         path = scope.get("path", "")
-        if scope.get("type") != "http" or not (path == "/api" or path.startswith("/api/")):
+        if scope.get("type") != "http" or not path.startswith("/api/"):
             await self.app(scope, receive, send)
             return
-
         content_length = next(
             (value for name, value in scope.get("headers", []) if name.lower() == b"content-length"),
             None,
         )
         if content_length is not None:
             try:
-                if int(content_length) > self.max_body_bytes:
+                if int(content_length) > self.MAX_BODY_BYTES:
                     await self._reject(send)
                     return
             except ValueError:
                 pass
-
         received = 0
 
         async def limited_receive() -> Message:
@@ -74,7 +105,7 @@ class RequestBodyLimitMiddleware:
             message = await receive()
             if message.get("type") == "http.request":
                 received += len(message.get("body", b""))
-                if received > self.max_body_bytes:
+                if received > self.MAX_BODY_BYTES:
                     raise _RequestBodyTooLarge
             return message
 
@@ -83,31 +114,18 @@ class RequestBodyLimitMiddleware:
         except _RequestBodyTooLarge:
             await self._reject(send)
 
-    @staticmethod
-    async def _reject(send: Send) -> None:
+    async def _reject(self, send: Send) -> None:
         body = b'{"detail":"Request body exceeds the 1 MiB limit."}'
-        await send({
-            "type": "http.response.start",
-            "status": 413,
-            "headers": [
-                (b"content-type", b"application/json"),
-                (b"content-length", str(len(body)).encode("ascii")),
-                (b"cache-control", b"no-store"),
-            ],
-        })
+        await send({"type": "http.response.start", "status": 413, "headers": [
+            (b"content-type", b"application/json"),
+            (b"content-length", str(len(body)).encode("ascii")),
+            (b"cache-control", b"no-store"),
+        ]})
         await send({"type": "http.response.body", "body": body})
 
 
 class _RequestBodyTooLarge(Exception):
     pass
-
-
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
-    """Prepare the data directories and log the boot event."""
-    settings.ensure_dirs()
-    analytics.record_event("app.start", {"engine": settings.engine})
-    yield
 
 
 app = FastAPI(
@@ -123,19 +141,19 @@ app.add_middleware(RateLimitMiddleware)
 
 @app.middleware("http")
 async def add_security_headers(request, call_next):
-    """Set baseline API headers and prevent private responses being cached."""
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(self), geolocation=()"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
     if request.url.path.startswith(("/api/", "/audio/")):
         response.headers["Cache-Control"] = "no-store"
         response.headers["Pragma"] = "no-cache"
     return response
 
-# CORS (Next.js dev server + Capacitor WebView). Empty configuration allows no
-# browser origins; it must never silently become a wildcard.
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -144,19 +162,16 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
 )
 
-# Rendered TTS files are served straight off disk.
 app.mount("/audio", StaticFiles(directory=str(settings.audio_dir)), name="audio")
 
 
 @app.get("/health")
 def health() -> dict:
-    """Liveness probe consumed by ``api.checkHealth()`` in the frontend."""
     return {"status": "online", "engine": settings.engine}
 
 
 @app.get("/api")
 def api_index() -> dict:
-    """Discoverability index for the API surface."""
     return {
         "engine": settings.engine,
         "version": settings.version,
@@ -174,12 +189,27 @@ def api_index() -> dict:
     }
 
 
-# Routers. Paths are declared as "" so the mounted path is exactly
-# /api/<name>, matching the endpoint strings in frontend/lib/config.ts.
+@app.get("/api/auth/providers")
+def get_auth_providers() -> dict:
+    """Discovery endpoint for the configured identity provider (no user data)."""
+    return {
+        "providers": [
+            {
+                "name": settings.oidc_provider_name,
+                "issuer": settings.oidc_provider_issuer,
+                "requires_config": not settings.oidc_client_id,
+            }
+        ]
+    }
+
+
+# Routers
 app.include_router(route_router, prefix="/api/route")
 app.include_router(llm_router, prefix="/api/llm")
 app.include_router(tts_router, prefix="/api/tts")
 app.include_router(history_router, prefix="/api/history")
 app.include_router(profile_router, prefix="/api/profile")
+app.include_router(auth_router, prefix="/api/auth")
+app.include_router(mfa_router, prefix="/api/auth")
 app.include_router(session_router, prefix="/api/session")
 app.include_router(capabilities_router, prefix="/api/v1", tags=["v1 capabilities"])

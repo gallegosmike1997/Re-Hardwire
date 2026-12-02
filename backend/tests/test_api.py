@@ -30,8 +30,10 @@ class TestCapabilities:
 
 
 class TestRouteEndpoint:
-    def test_post_route_returns_the_route_response_shape(self, client):
-        response = client.post("/api/route", json={"userText": "I am overwhelmed today"})
+    def test_post_route_returns_the_route_response_shape(self, client, auth_headers):
+        response = client.post(
+            "/api/route", json={"userText": "I am overwhelmed today"}, headers=auth_headers
+        )
         assert response.status_code == 200
         body = response.json()
         assert set(body).issuperset(
@@ -40,27 +42,33 @@ class TestRouteEndpoint:
         assert 0.0 <= body["confidence"] <= 1.0
         assert isinstance(body["tags"], list)
 
-    def test_protocol_override_is_honoured(self, client):
+    def test_protocol_override_is_honoured(self, client, auth_headers):
         body = client.post(
             "/api/route",
             json={"userText": "fine", "protocol": "Pressure Performance"},
+            headers=auth_headers,
         ).json()
         assert body["protocol"] == "Pressure Performance"
 
-    def test_empty_user_text_is_rejected(self, client):
-        assert client.post("/api/route", json={"userText": "   "}).status_code == 422
+    def test_empty_user_text_is_rejected(self, client, auth_headers):
+        assert (
+            client.post("/api/route", json={"userText": "   "}, headers=auth_headers).status_code
+            == 422
+        )
 
-    def test_missing_user_text_is_rejected(self, client):
-        assert client.post("/api/route", json={}).status_code == 422
+    def test_missing_user_text_is_rejected(self, client, auth_headers):
+        assert client.post("/api/route", json={}, headers=auth_headers).status_code == 422
 
     def test_protocol_catalogue_is_returned_ordered(self, client):
         protocols = client.get("/api/route/protocols").json()
         assert len(protocols) == 5
         assert [item["level"] for item in protocols] == [1, 2, 3, 4, 5]
 
-    def test_stats_reflect_recorded_routing_events(self, client):
-        client.post("/api/route", json={"userText": "I keep procrastinating"})
-        stats = client.get("/api/route/stats").json()
+    def test_stats_reflect_recorded_routing_events(self, client, auth_headers):
+        client.post(
+            "/api/route", json={"userText": "I keep procrastinating"}, headers=auth_headers
+        )
+        stats = client.get("/api/route/stats", headers=auth_headers).json()
         assert stats["byName"].get("route", 0) >= 1
         assert "startedAt" in stats
 
@@ -133,22 +141,28 @@ class TestLLMEndpoint:
 
 
 class TestTTSEndpoint:
-    def test_post_tts_returns_the_tts_contract(self, client):
-        response = client.post("/api/tts", json={"text": "Breathe in for four."})
+    def test_post_tts_returns_the_tts_contract(self, client, auth_headers):
+        response = client.post(
+            "/api/tts", json={"text": "Breathe in for four."}, headers=auth_headers
+        )
         assert response.status_code == 200
         body = response.json()
         assert set(body).issuperset({"audioUrl", "duration"})
         assert body["audioUrl"].startswith("/audio/")
 
-    def test_voice_and_speed_are_passed_through(self, client):
+    def test_voice_and_speed_are_passed_through(self, client, auth_headers):
         body = client.post(
-            "/api/tts", json={"text": "hello", "voice": "warm", "speed": 1.5}
+            "/api/tts", json={"text": "hello", "voice": "warm", "speed": 1.5},
+            headers=auth_headers,
         ).json()
         assert body["voice"] == "warm"
         assert body["speed"] == 1.5
 
-    def test_empty_text_is_rejected(self, client):
-        assert client.post("/api/tts", json={"text": "  "}).status_code == 422
+    def test_empty_text_is_rejected(self, client, auth_headers):
+        assert (
+            client.post("/api/tts", json={"text": "  "}, headers=auth_headers).status_code
+            == 422
+        )
 
 
 SESSION = {

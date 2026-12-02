@@ -28,7 +28,7 @@ def capabilities() -> dict:
             "automaticClinicalReviewSharing": False,
             "historyBackendHasPerUserIsolation": True,
             "deviceSessionRequired": True,
-            "profileStorage": "local-json-per-device-subject",
+            "profileStorage": "sql-per-user-encrypted-fields",
         },
         "llm": {
             "providers": [

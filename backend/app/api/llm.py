@@ -1,17 +1,20 @@
 """LLM conversation endpoints."""
 from __future__ import annotations
 
+import asyncio
 import json
-from typing import List, Literal, Optional
+from typing import Annotated, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.llm.client import ProviderError, stream_llm_response
 from app.core.llm.streaming import stream_reply
 from app.core.routing.engine import route_text
+from app.core.database import get_session
 from app.core.storage import profile as profile_store
 from app.services import analytics, auth
 
@@ -74,7 +77,11 @@ class LLMResponse(BaseModel):
 
 
 @router.post("", response_model=LLMResponse)
-def generate(payload: LLMRequest, claims: dict = Depends(auth.require_session)) -> LLMResponse:
+async def generate(
+    payload: LLMRequest,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    ctx: auth.SessionContext = Depends(auth.require_session),
+) -> LLMResponse:
     """Produce the coach reply for a conversation.
 
     The last user turn is routed first so the reply is grounded in the current
@@ -82,15 +89,16 @@ def generate(payload: LLMRequest, claims: dict = Depends(auth.require_session)) 
     caller's own stored profile.
     """
     last_user = _latest_user_text(payload)
-    subject = auth.subject_of(claims)
 
     decision = route_text(last_user, payload.protocol)
-    profile = profile_store.load_profile(subject)
+    profile = await profile_store.load_profile(db, ctx.user.id, ctx.subject)
     if payload.coaching_context:
         profile = {**profile, "recent_wins": payload.coaching_context}
 
     try:
-        content = stream_llm_response(
+        # The provider call is blocking I/O; keep it off the event loop.
+        content = await asyncio.to_thread(
+            stream_llm_response,
             [message.model_dump() for message in payload.messages],
             protocol=decision.protocol,
             emotional_state=decision.emotional_state,
@@ -122,13 +130,16 @@ def generate(payload: LLMRequest, claims: dict = Depends(auth.require_session)) 
 
 
 @router.post("/stream")
-async def generate_stream(payload: LLMRequest, claims: dict = Depends(auth.require_session)):
+async def generate_stream(
+    payload: LLMRequest,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    ctx: auth.SessionContext = Depends(auth.require_session),
+):
     """NDJSON: route, delta*, done OR error. Disconnect cancels upstream I/O."""
     last_user = _latest_user_text(payload)
-    subject = auth.subject_of(claims)
 
     decision = route_text(last_user, payload.protocol)
-    profile = profile_store.load_profile(subject)
+    profile = await profile_store.load_profile(db, ctx.user.id, ctx.subject)
     if payload.coaching_context:
         profile = {**profile, "recent_wins": payload.coaching_context}
     route = {"protocol": decision.protocol, "confidence": decision.confidence,
