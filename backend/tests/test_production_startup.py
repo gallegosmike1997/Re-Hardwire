@@ -1,76 +1,107 @@
-"""Tests for the production‑startup guard in main.py.
+"""Tests for the production-startup guard in main.py.
 
-The backend must refuse to start when ``APP_ENV`` is ``production`` (or ``prod``)
-unless both ``AUTH_SECRET`` and ``RE_HARDWIRE_SUBJECT_ID`` are configured.
-These tests verify that behaviour.
+``APP_ENV=production`` must refuse to boot until the security review has been
+accepted (``ALLOW_PRODUCTION_STARTUP=true``) and the required secrets are
+configured:
+
+* ``AUTH_SECRET`` — a stable signing secret of at least 32 characters;
+* ``FIELD_ENCRYPTION_KEY`` — a base64-encoded 32-byte master key, without
+  which profile, history and MFA fields would be stored as plaintext.
+
+These tests verify that behaviour by importing the app in a subprocess so the
+guard runs at import time.
 """
+import base64
 import os
 import subprocess
 import sys
 
 import pytest
 
+VALID_AUTH_SECRET = "a" * 40
+VALID_FIELD_KEY = base64.b64encode(b"0" * 32).decode("ascii")
 
-def _run_main(env_vars: dict) -> subprocess.CompletedProcess:
-    """Run uvicorn with the given environment; capture exit code & stderr."""
+
+def _run_import(env_vars: dict) -> subprocess.CompletedProcess:
+    """Import ``app.main`` with the given environment; the guard fires on import."""
     env = os.environ.copy()
+    # Never inherit a review opt-in or secrets from the developer's shell.
+    for name in (
+        "ALLOW_PRODUCTION_STARTUP",
+        "AUTH_SECRET",
+        "AUTH_SECRET_PREVIOUS",
+        "FIELD_ENCRYPTION_KEY",
+    ):
+        env.pop(name, None)
     env.update(env_vars)
-    # Execute the FastAPI app just to trigger the guard at import time.
-    # We use `uvicorn app.main:app` which will start the server; the guard will
-    # raise RuntimeError and the process will exit non‑zero.
-    proc = subprocess.run(
-        [sys.executable, "-m", "uvicorn", "app.main:app",
-         "--host", "127.0.0.1", "--port", "8000"],
+    return subprocess.run(
+        [sys.executable, "-c", "import app.main"],
+        cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
         env=env,
         capture_output=True,
         text=True,
-        timeout=10,
+        timeout=60,
     )
-    return proc
+
+
+@pytest.mark.production
+def test_production_without_review_opt_in_fails():
+    """Production mode must abort while the security review is outstanding."""
+    proc = _run_import({"APP_ENV": "production"})
+    assert proc.returncode != 0, proc.stderr
+    assert "security review" in proc.stderr, proc.stderr
 
 
 @pytest.mark.production
 def test_production_without_auth_secret_fails():
-    """Production mode must abort if AUTH_SECRET is missing."""
-    env = {
-        "APP_ENV": "production",
-        "RE_HARDWIRE_SUBJECT_ID": "user‑12345",
-    }
-    proc = _run_main(env)
-    assert proc.returncode != 0, (
-        f"Expected non‑zero exit when AUTH_SECRET missing, got {proc.returncode}"
+    """An accepted review still requires a stable AUTH_SECRET."""
+    proc = _run_import(
+        {
+            "APP_ENV": "production",
+            "ALLOW_PRODUCTION_STARTUP": "true",
+        }
     )
-    assert "AUTH_SECRET" in proc.stderr, (
-        f"Expected stderr mention of AUTH_SECRET, got: {proc.stderr}"
-    )
+    assert proc.returncode != 0, proc.stderr
+    assert "AUTH_SECRET" in proc.stderr, proc.stderr
 
 
 @pytest.mark.production
-def test_production_without_subject_id_fails():
-    """Production mode must abort if RE_HARDWIRE_SUBJECT_ID is missing."""
-    env = {
-        "APP_ENV": "production",
-        "AUTH_SECRET": "super‑secret‑32‑chars‑here",
-    }
-    proc = _run_main(env)
-    assert proc.returncode != 0, (
-        f"Expected non‑zero exit when SUBJECT_ID missing, got {proc.returncode}"
+def test_production_with_weak_auth_secret_fails():
+    """Example or short secrets must be rejected even when explicitly set."""
+    proc = _run_import(
+        {
+            "APP_ENV": "production",
+            "ALLOW_PRODUCTION_STARTUP": "true",
+            "AUTH_SECRET": "changeme",
+        }
     )
-    assert "RE_HARDWIRE_SUBJECT_ID" in proc.stderr, (
-        f"Expected stderr mention of RE_HARDWIRE_SUBJECT_ID, got: {proc.stderr}"
-    )
+    assert proc.returncode != 0, proc.stderr
+    assert "AUTH_SECRET" in proc.stderr, proc.stderr
 
 
 @pytest.mark.production
-def test_production_with_both_set_succeeds():
-    """When both required vars are present, the app should start successfully."""
-    env = {
-        "APP_ENV": "production",
-        "AUTH_SECRET": "super‑secret‑32‑chars‑here",
-        "RE_HARDWIRE_SUBJECT_ID": "user‑12345",
-    }
-    proc = _run_main(env)
-    # Successful start gives exit code 0 (uvicorn runs until interrupted).
-    assert proc.returncode == 0, (
-        f"Unexpected exit code {proc.returncode} when both vars set: {proc.stderr}"
+def test_production_without_field_encryption_key_fails():
+    """An accepted review with a signing secret still needs the master key."""
+    proc = _run_import(
+        {
+            "APP_ENV": "production",
+            "ALLOW_PRODUCTION_STARTUP": "true",
+            "AUTH_SECRET": VALID_AUTH_SECRET,
+        }
     )
+    assert proc.returncode != 0, proc.stderr
+    assert "FIELD_ENCRYPTION_KEY" in proc.stderr, proc.stderr
+
+
+@pytest.mark.production
+def test_production_with_required_secrets_boots():
+    """With the review accepted and both secrets set, the app must import."""
+    proc = _run_import(
+        {
+            "APP_ENV": "production",
+            "ALLOW_PRODUCTION_STARTUP": "true",
+            "AUTH_SECRET": VALID_AUTH_SECRET,
+            "FIELD_ENCRYPTION_KEY": VALID_FIELD_KEY,
+        }
+    )
+    assert proc.returncode == 0, proc.stderr

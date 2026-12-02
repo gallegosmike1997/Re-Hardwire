@@ -73,6 +73,11 @@ class Settings:
     llm_timeout = float(os.getenv("LLM_TIMEOUT", "20"))
     llm_temperature = float(os.getenv("LLM_TEMPERATURE", "0.7"))
     llm_max_tokens = int(os.getenv("LLM_MAX_TOKENS", "1024"))
+    #: Provider allowlist exposed to clients; clients may only select from it.
+    llm_provider_options = _env_list(
+        "LLM_PROVIDER_OPTIONS",
+        "local,openai,ollama,gemma",
+    )
 
     tts_voice = os.getenv("TTS_VOICE", "re-hardwire-core")
     tts_speed = float(os.getenv("TTS_SPEED", "1.0"))
