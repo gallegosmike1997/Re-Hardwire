@@ -29,14 +29,23 @@ jobs:
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
-      - name: Patch Capacitor proguard config for AGP 9
-        working-directory: frontend
-        run: sed -i "s/getDefaultProguardFile('proguard-android.txt')/getDefaultProguardFile('proguard-android-optimize.txt')/" node_modules/@capacitor/android/capacitor/build.gradle
       - name: Build bundled app and sync Android
         working-directory: frontend
         run: |
           npm run build:capacitor
           npx cap sync android
+      - name: Patch Capacitor Gradle files for AGP 9 and Gradle 10
+        working-directory: frontend
+        run: |
+          sed -i "s/getDefaultProguardFile('proguard-android.txt')/getDefaultProguardFile('proguard-android-optimize.txt')/" node_modules/@capacitor/android/capacitor/build.gradle
+          sed -i 's/project\.hasProperty(/rootProject.hasProperty(/g' node_modules/@capacitor/android/capacitor/build.gradle android/capacitor-cordova-android-plugins/build.gradle android/capacitor-cordova-android-plugins/cordova.variables.gradle
+          sed -i 's|url "https://plugins.gradle.org/m2/"|url = "https://plugins.gradle.org/m2/"|' node_modules/@capacitor/android/capacitor/build.gradle
+          sed -i 's/namespace "com.getcapacitor.android"/namespace = "com.getcapacitor.android"/' node_modules/@capacitor/android/capacitor/build.gradle
+          sed -i 's/abortOnError true/abortOnError = true/' node_modules/@capacitor/android/capacitor/build.gradle
+          sed -i 's/warningsAsErrors true/warningsAsErrors = true/' node_modules/@capacitor/android/capacitor/build.gradle
+          sed -i "s/lintConfig file('lint.xml')/lintConfig = file('lint.xml')/" node_modules/@capacitor/android/capacitor/build.gradle
+          sed -i 's/namespace "capacitor.cordova.android.plugins"/namespace = "capacitor.cordova.android.plugins"/' android/capacitor-cordova-android-plugins/build.gradle
+          sed -i 's/abortOnError false/abortOnError = false/' android/capacitor-cordova-android-plugins/build.gradle
       - name: Build debug APK
         working-directory: frontend/android
         run: bash ./gradlew assembleDebug
