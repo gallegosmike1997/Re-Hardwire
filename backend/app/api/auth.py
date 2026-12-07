@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.models import User
+from app.core.storage import audit
 from app.services import auth
 from app.services.oidc import get_oidc_provider
 
@@ -75,6 +76,9 @@ async def register(payload: RegisterRequest, session: Annotated[AsyncSession, De
     existing = await auth.get_user_by_provider_sub(session, subject)
     if existing is not None:
         token = auth.create_token(subject, ttl=settings.auth_session_ttl)
+        await audit.record_audit_event(
+            session, existing.id, "auth.login", {"provider": provider.name}
+        )
         return {"token": token, "token_type": "Bearer", "expiresIn": settings.auth_session_ttl, "subject": subject, "provider": provider.name}
 
     new_user = User(provider_sub=subject, email=payload.email, mfa_enabled=False)
@@ -82,6 +86,9 @@ async def register(payload: RegisterRequest, session: Annotated[AsyncSession, De
     await session.commit()
 
     token = auth.create_token(subject, ttl=settings.auth_session_ttl)
+    await audit.record_audit_event(
+        session, new_user.id, "auth.register", {"provider": provider.name}
+    )
     return {"token": token, "token_type": "Bearer", "expiresIn": settings.auth_session_ttl, "subject": subject, "provider": provider.name}
 
 
@@ -101,24 +108,45 @@ async def login(payload: LoginRequest, session: Annotated[AsyncSession, Depends(
 
     user = await auth.get_user_by_provider_sub(session, subject)
     if user is None:
+        await audit.record_audit_event(
+            session, None, "auth.login.denied", {"provider": provider.name}
+        )
         raise HTTPException(status_code=401, detail="User not found. Please register first.")
 
     token = auth.create_token(subject, ttl=settings.auth_session_ttl)
+    await audit.record_audit_event(
+        session, user.id, "auth.login", {"provider": provider.name}
+    )
     return {"token": token, "token_type": "Bearer", "expiresIn": settings.auth_session_ttl, "subject": subject, "provider": provider.name}
 
 
 @router.post("/logout", response_model=LogoutResponse)
 async def logout(payload: LoginRequest, request: Request, session: Annotated[AsyncSession, Depends(get_session)]):
     if payload.token is not None:
+        row = None
+        try:
+            row = await auth.verify_refresh_token(
+                session, payload.token, revoke_on_use=False
+            )
+        except Exception:
+            row = None
         try:
             await auth.revoke_refresh_token(session, payload.token)
         except Exception:
             pass
+        if row is not None:
+            await audit.record_audit_event(
+                session, row.subject_id, "auth.logout", {"credential": "refresh_token"}
+            )
         return LogoutResponse(success=True, detail="Session revoked")
 
     tok = auth.bearer_token(request.headers.get("Authorization"))
     claims = auth.verify_token(tok) if tok else None
     if claims is not None:
         await auth.revoke_claims(session, claims)
+        user = await auth.get_user_by_provider_sub(session, str(claims.get("sub", "")))
+        await audit.record_audit_event(
+            session, user.id if user else None, "auth.logout", {}
+        )
         return LogoutResponse(success=True, detail="Session revoked")
     return LogoutResponse(success=False, detail="No active session")

@@ -15,9 +15,10 @@ from app.api.profile import router as profile_router
 from app.api.route import router as route_router
 from app.api.session import router as session_router
 from app.api.tts import router as tts_router
+from app.core.audio_signing import SignedAudioStatic
 from app.core.config import settings
 from app.core import encryption
-from app.core.database import dispose_db, init_db
+from app.core.database import dispose_db, prepare_database
 from app.rate_limit import RateLimitMiddleware
 from app.services import analytics
 from app.services.oidc import OIDCAuthProvider, init_oidc_provider
@@ -52,7 +53,7 @@ if "*" in settings.cors_origins:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     settings.ensure_dirs()
-    await init_db()
+    await prepare_database()
     analytics.record_event("app.start", {"engine": settings.engine})
     try:
         provider = OIDCAuthProvider(
@@ -162,7 +163,9 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
 )
 
-app.mount("/audio", StaticFiles(directory=str(settings.audio_dir)), name="audio")
+# /audio is served only through signed, expiring URLs minted by /api/tts
+# (review package issue 2); possession of an unsigned path is not enough.
+app.mount("/audio", SignedAudioStatic(), name="audio")
 
 
 @app.get("/health")

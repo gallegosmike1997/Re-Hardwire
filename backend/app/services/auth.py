@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.models import RefreshToken, RevokedToken, User
-from app.core.storage import users
+from app.core.storage import audit, users
 
 
 @dataclass(frozen=True)
@@ -73,6 +73,9 @@ async def create_anonymous_session(db: AsyncSession) -> dict[str, Any]:
     _, refresh_plaintext = await create_refresh_token(
         db, user, ttl_seconds=settings.auth_refresh_token_ttl
     )
+    await audit.record_audit_event(
+        db, user.id, "session.create", {"subject_prefix": subject[:4]}
+    )
     return {
         "token": token,
         "refreshToken": refresh_plaintext,
@@ -110,6 +113,9 @@ async def refresh_session(db: AsyncSession, token: str) -> dict[str, Any] | None
         )
         subject = user.provider_sub
         new_token = create_token(subject, ttl=settings.auth_session_ttl)
+        await audit.record_audit_event(
+            db, user.id, "session.refresh", {"credential": "refresh_token"}
+        )
         return {
             "token": new_token,
             "refreshToken": refresh_plaintext,
@@ -137,6 +143,9 @@ async def refresh_session(db: AsyncSession, token: str) -> dict[str, Any] | None
         db, user, ttl_seconds=settings.auth_refresh_token_ttl
     )
     await revoke_claims(db, claims)
+    await audit.record_audit_event(
+        db, user.id, "session.refresh", {"credential": "access_token_grace"}
+    )
     return {
         "token": new_token,
         "refreshToken": refresh_plaintext,

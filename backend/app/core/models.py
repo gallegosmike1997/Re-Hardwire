@@ -248,3 +248,25 @@ class RevokedToken(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
+
+
+class RateLimitHit(Base):
+    """One counted request for the shared rate limiter.
+
+    Unlike the former in-process deque, rows live in the shared database, so
+    the limit holds across every backend instance behind a load balancer.
+    Rows older than the window are pruned opportunistically.
+    """
+
+    __tablename__ = "rate_limit_hits"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    #: Client identity for the window: IP, or proxy-forwarded IP when
+    #: TRUST_PROXY_HEADERS is enabled.
+    client_key: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    route_prefix: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True
+    )
