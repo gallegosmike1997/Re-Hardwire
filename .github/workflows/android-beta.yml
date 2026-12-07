@@ -29,6 +29,9 @@ jobs:
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
+      - name: Patch Capacitor proguard config for AGP 9
+        working-directory: frontend
+        run: sed -i "s/getDefaultProguardFile('proguard-android.txt')/getDefaultProguardFile('proguard-android-optimize.txt')/" node_modules/@capacitor/android/capacitor/build.gradle
       - name: Build bundled app and sync Android
         working-directory: frontend
         run: |
