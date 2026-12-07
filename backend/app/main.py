@@ -68,7 +68,7 @@ async def lifespan(_app: FastAPI):
         )
         init_oidc_provider(provider)
         analytics.record_event("auth.oidc_provider", {"provider": settings.oidc_provider_name})
-    except Exception as e:
+    except (TypeError, ValueError) as e:
         analytics.record_event("auth.oidc_provider", {"error": str(e)})
     yield
     await dispose_db()

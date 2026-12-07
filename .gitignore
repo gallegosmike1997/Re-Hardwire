@@ -40,3 +40,4 @@ frontend/ios/
 
 # IDE / editor state (JetBrains)
 .idea/
+.vs/
