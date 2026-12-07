@@ -1,10 +1,9 @@
 name: Beta iOS simulator build
 
+# Manual only for now: frontend/ios is not generated or tracked yet, and iOS
+# builds require macOS tooling. Re-enable push triggers once the iOS project
+# is added (npx cap add ios from a Mac).
 on:
-  push:
-    branches: [beta]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
