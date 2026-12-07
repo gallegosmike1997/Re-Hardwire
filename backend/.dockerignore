@@ -1,0 +1,16 @@
+# Dependencies that only exist in the developer's virtualenv and in CI.
+node_modules/
+out/
+.next/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/data/
+backend/.env
+frontend/.env*
+.github/
+.git/
+docs/
+*.md

@@ -132,6 +132,17 @@ class Settings:
     mfa_totp_drift = int(os.getenv("MFA_TOTP_DRIFT", "4"))
     mfa_allow_backup_codes = os.getenv("MFA_ALLOW_BACKUP_CODES", "true").strip().lower() == "true"
 
+    # --- Production hardening (review package issues 1-3) ---
+    #: Trust X-Forwarded-For / X-Real-IP when the app sits behind a reverse
+    #: proxy or load balancer. Leave false when clients can reach the app
+    #: directly, otherwise callers could spoof their rate-limit identity.
+    trust_proxy_headers = os.getenv("TRUST_PROXY_HEADERS", "").strip().lower() == "true"
+    #: Lifetime of signed /audio URLs in seconds; expired links return 403.
+    audio_url_ttl = int(os.getenv("AUDIO_URL_TTL", "3600"))
+
+    def is_production(self) -> bool:
+        return self.app_env in {"prod", "production"}
+
     def ensure_dirs(self) -> None:
         """Create the data directories if they do not exist yet."""
         self.data_dir.mkdir(mode=0o700, parents=True, exist_ok=True)

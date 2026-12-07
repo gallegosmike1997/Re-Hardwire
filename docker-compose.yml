@@ -1,0 +1,48 @@
+# Re-Hardwire production deployment: FastAPI backend + PostgreSQL.
+#
+# Usage:
+#   1. cp .env.production.example .env.production   (then fill in the secrets)
+#   2. docker compose --env-file .env.production up --build -d
+#   3. Backend on http://<host>:8000 — /health to verify.
+#
+# The backend image runs with APP_ENV=production, so startup refuses to
+# proceed without a stable AUTH_SECRET and FIELD_ENCRYPTION_KEY, and schema
+# changes are applied with Alembic migrations (never create_all).
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rehardwire
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}
+      POSTGRES_DB: rehardwire
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rehardwire -d rehardwire"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      # Compose owns the database URL; the credentials come from POSTGRES_PASSWORD.
+      DATABASE_URL: postgresql+psycopg://rehardwire:${POSTGRES_PASSWORD}@db:5432/rehardwire
+      APP_ENV: production
+      ALLOW_PRODUCTION_STARTUP: "true"
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - appdata:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  appdata:

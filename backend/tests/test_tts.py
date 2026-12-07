@@ -46,7 +46,7 @@ class TestSynthesize:
 
     def test_writes_a_real_wav_file(self, audio_dir):
         result = tts.synthesize("A short line.")
-        written = audio_dir / result["audioUrl"].rsplit("/", 1)[-1]
+        written = audio_dir / result["audioUrl"].rsplit("/", 1)[-1].split("?")[0]
         assert written.exists()
         assert written.read_bytes()[:4] == b"RIFF"
 
@@ -57,7 +57,7 @@ class TestSynthesize:
         second = tts.synthesize("identical text")
         assert first["audioUrl"] != second["audioUrl"]
         for result in (first, second):
-            name = result["audioUrl"].rsplit("/", 1)[-1]
+            name = result["audioUrl"].rsplit("/", 1)[-1].split("?")[0]
             assert re.fullmatch(r"[0-9a-f]{32}\.wav", name)
         assert len(list(audio_dir.glob("*.wav"))) == 2
 

@@ -74,22 +74,14 @@ def is_secret_configured() -> bool:
 
 
 def get_or_create_secret() -> str:
-    """Return the configured MFA secret, generating one if needed."""
-    if not settings.mfa_secret:
-        settings.mfa_secret = generate_secret()
-    return settings.mfa_secret
+    """Return a TOTP secret for a new enrollment.
 
-
-# Legacy compatibility (pre-config)
-_automatically_configured = False
-
-
-def ensure_configured() -> str:
-    """Ensure an MFA secret is configured. Returns the secret."""
-    global _automatically_configured
-    if _automatically_configured:
+    When ``MFA_SECRET`` is configured that value is returned unchanged;
+    otherwise a fresh per-user secret is generated. The former behaviour of
+    writing a generated secret back into the process-global settings object
+    (review package issue 5) leaked one secret across enrollments and is
+    gone: enrollment stores each user's secret on their own row.
+    """
+    if settings.mfa_secret:
         return settings.mfa_secret
-    if not settings.mfa_secret:
-        settings.mfa_secret = generate_secret()
-        _automatically_configured = True
-    return settings.mfa_secret
+    return generate_secret()

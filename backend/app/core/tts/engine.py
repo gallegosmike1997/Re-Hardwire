@@ -117,8 +117,10 @@ def synthesize(
         _write_placeholder(target, duration)
         _prune_audio_files(target)
 
+    from app.core.audio_signing import sign_audio_url
+
     return {
-        "audioUrl": f"/audio/{target.name}",
+        "audioUrl": sign_audio_url(target.name),
         "duration": duration,
         "voice": selected_voice,
         "speed": selected_speed,

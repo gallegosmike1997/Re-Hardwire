@@ -137,7 +137,7 @@ labels, counters, session ids, durations. Nothing else passes the filter.
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `DATABASE_URL` | Yes (default `sqlite+aiosqlite:///./data/dev.db`) | Async SQLAlchemy URL. PostgreSQL for any shared deployment: `postgresql+psycopg2://user:pass@host:5432/db` |
+| `DATABASE_URL` | Yes (default `sqlite+aiosqlite:///./data/dev.db`) | Async SQLAlchemy URL. PostgreSQL for any shared deployment: `postgresql+psycopg://user:pass@host:5432/db` (psycopg 3 drives both the async app engine and Alembic's sync migration engine) |
 | `FIELD_ENCRYPTION_KEY` | Required for encryption and MFA; required in production | Base64 32-byte master key for field-level AES-256-GCM. Optional `FIELD_ENCRYPTION_KEY_PREVIOUS` for rotation |
 | `AUTH_SECRET` | Required in production (>= 32 chars; weak/example values rejected — a random dev secret is substituted locally) | HMAC key for session tokens |
 | `AUTH_SECRET_PREVIOUS` | No | Previous signing key during an `AUTH_SECRET` rotation; accepted for verification only |
@@ -174,32 +174,54 @@ Closed since the first review pass (kept here for the record):
 - ~~Missing HSTS/CSP~~ — `Strict-Transport-Security` and
   `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` are
   applied to every response.
+- ~~Per-process rate limiting~~ — hits now live in the shared
+  `rate_limit_hits` table (migration 0005), so the 60 req/min limit holds
+  across every instance behind a load balancer. Limited requests upsert an
+  `abuse_records` row. Client identity is the socket peer; set
+  `TRUST_PROXY_HEADERS=true` (and only then) to honour `X-Forwarded-For`
+  behind a trusted reverse proxy.
+- ~~`/audio` static mount is unauthenticated~~ — TTS responses now return
+  HMAC-signed, expiring URLs (`?exp=…&sig=…`, TTL `AUDIO_URL_TTL`, default
+  3600 s); the static mount is wrapped by `SignedAudioStatic` and refuses
+  missing, stale, or forged signatures with 403. Note: the signature proves
+  the URL was minted by the server, not that the caller owns the audio —
+  per-user audio ownership lands with real TTS.
+- ~~No production migrations run at boot~~ — production boot (APP_ENV
+  production) runs `alembic upgrade head` (0001–0005) via
+  `database.prepare_database` instead of `create_all`, then asserts no
+  legacy `plain:` rows exist in any encrypted column and refuses startup
+  otherwise. Development and tests keep `create_all`.
+- ~~MFA secret generation mutates `settings`~~ — removed; enrollment
+  generates a fresh per-user secret (or uses the configured `MFA_SECRET`)
+  and never writes back into the process-global settings object.
+- ~~AuditEvent/AbuseRecord models exist but nothing writes them yet~~ —
+  session create/refresh, register, login, login-denied, and logout now
+  append PII-redacted, sealed rows to `audit_events`; 429s upsert
+  `abuse_records`.
+- ~~Production had no deployment path~~ — `backend/Dockerfile` (CPU-only
+  torch), `docker-compose.yml` (backend + PostgreSQL 16), and
+  `.env.production.example` document the full production bring-up.
 
 Still open:
 
-1. **Per-process rate limiting.** `rate_limit.py` limits per client IP per
-   process. Behind a load balancer this is per-instance and IP-based only
-   (no X-Forwarded-For handling). Replace with shared rate limiting.
-2. **`/audio` static mount is unauthenticated.** Filenames are 32-hex
-   secrets, but possession of a URL grants access with no expiry. Serve
-   audio through an authenticated endpoint before production.
+1. ~~Per-process rate limiting~~ — closed; see above. Residual: shared
+   limiting is per client IP (or forwarded IP when `TRUST_PROXY_HEADERS` is
+   set), not per authenticated subject.
+2. ~~`/audio` static mount is unauthenticated~~ — closed with signed,
+   expiring URLs; per-user ownership checks remain future work for real TTS.
 3. **Email/password auth is not implemented.** `POST /api/auth/login` with
    email returns 400; registration requires an OIDC token.
-4. **No production migrations run at boot.** The lifespan runs
-   `Base.metadata.create_all` (fine for dev/test). Production must run
-   Alembic (`alembic upgrade head`, migrations 0001–0004) — a deploy step,
-   not a startup step.
-5. **MFA secret generation mutates `settings`.**
-   `services/mfa.get_or_create_secret` writes a generated secret into the
-   settings object per process; enrollment stores the real secret per user,
-   but the fallback path is process-local state and should be removed.
-6. **Plaintext storage prefix in development.** Without
-   `FIELD_ENCRYPTION_KEY`, profile and history fields store
-   `plain:`-prefixed values. Production boot now refuses without the key;
-   a pre-production audit should additionally assert no `plain:` rows exist
-   in an upgraded store.
-7. **AuditEvent/AbuseRecord models exist but nothing writes them yet.**
-   Authentication events currently go to the JSON analytics store only.
+4. ~~No production migrations run at boot~~ — closed; migrations now run in
+   the production lifespan. Running them out-of-band (`alembic upgrade
+   head` in the deploy pipeline) remains recommended for multi-replica
+   rollouts.
+5. ~~MFA secret generation mutates `settings`~~ — closed.
+6. ~~Plaintext storage prefix in development~~ — closed for startup: the
+   production guard refuses when `plain:` rows exist. A pre-production
+   audit of an upgraded store should additionally re-encrypt them.
+7. ~~AuditEvent/AbuseRecord models exist but nothing writes them yet~~ —
+   closed for auth/session events; business events (history/profile edits)
+   still go to the JSON analytics store only.
 8. **Row-Level Security is not enforced in the database.** Isolation is
    enforced in the storage layer (every query filters `subject_id`).
    PostgreSQL RLS policies would add defense in depth; none are defined.
