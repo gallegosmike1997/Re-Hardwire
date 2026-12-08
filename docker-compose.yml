@@ -43,6 +43,21 @@ services:
       db:
         condition: service_healthy
 
+  # Public exposure via Cloudflare Tunnel (optional). Start with:
+  #   docker compose --env-file .env.production --profile public up -d
+  # Requires TUNNEL_TOKEN in .env.production, from the Cloudflare Zero Trust
+  # dashboard (Networks -> Tunnels -> Create tunnel -> Cloudflared). The
+  # tunnel's public hostname must point at http://backend:8000.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN:-}
+    depends_on:
+      - backend
+    profiles: ["public"]
+
 volumes:
   pgdata:
   appdata:

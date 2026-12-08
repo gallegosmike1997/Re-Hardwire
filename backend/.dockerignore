@@ -1,16 +1,15 @@
-# Dependencies that only exist in the developer's virtualenv and in CI.
-node_modules/
-out/
-.next/
+# Build context is backend/ — patterns are relative to it. The runtime
+# data and audio stores are mounted volumes in production and must never
+# be baked into the image.
+data/
+audio/
+.env
 .venv/
 venv/
 __pycache__/
 *.pyc
 .pytest_cache/
-backend/data/
-backend/.env
-frontend/.env*
-.github/
 .git/
+.github/
 docs/
 *.md
