@@ -30,6 +30,7 @@ from app.core.config import settings
 from app.core.database import get_session
 from app.core.models import RefreshToken, RevokedToken, User
 from app.core.storage import audit, users
+from app.core.storage.rls import set_subject_scope
 
 
 @dataclass(frozen=True)
@@ -332,6 +333,10 @@ async def require_session(
             status_code=401,
             detail="A valid session token is required. Call POST /api/session first.",
         )
+    # Pin row-level-security scoping (PostgreSQL) to the verified identity so
+    # every storage call in this request is isolated at the database layer
+    # too, not only by the app-layer subject_id filters.
+    await set_subject_scope(session, user.id)
     return SessionContext(user=user, subject=sub, claims=claims)
 
 

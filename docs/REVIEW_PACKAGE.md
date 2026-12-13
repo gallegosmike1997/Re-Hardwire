@@ -209,8 +209,16 @@ Still open:
    set), not per authenticated subject.
 2. ~~`/audio` static mount is unauthenticated~~ — closed with signed,
    expiring URLs; per-user ownership checks remain future work for real TTS.
-3. **Email/password auth is not implemented.** `POST /api/auth/login` with
-   email returns 400; registration requires an OIDC token.
+3. ~~Email/password auth is not implemented~~ — closed. `POST /api/auth/register`
+   with `provider=email_password` and `POST /api/auth/login` with
+   `login_method=email_password` create and verify accounts against the shared
+   `users` table (migration 0006: `password_hash`, lockout columns). Passwords
+   are hashed with scrypt (parameters serialized in the hash; login rehashes
+   transparently when the configured cost is raised). Repeated failures lock
+   the account (`failed_login_count`/`locked_until`); every failure is audited
+   with a reason code, and unknown-email and wrong-password return the same
+   generic 401. Accounts with MFA enrolled must present a TOTP code at login.
+   Tests: `tests/test_email_auth.py`.
 4. ~~No production migrations run at boot~~ — closed; migrations now run in
    the production lifespan. Running them out-of-band (`alembic upgrade
    head` in the deploy pipeline) remains recommended for multi-replica
@@ -222,9 +230,22 @@ Still open:
 7. ~~AuditEvent/AbuseRecord models exist but nothing writes them yet~~ —
    closed for auth/session events; business events (history/profile edits)
    still go to the JSON analytics store only.
-8. **Row-Level Security is not enforced in the database.** Isolation is
-   enforced in the storage layer (every query filters `subject_id`).
-   PostgreSQL RLS policies would add defense in depth; none are defined.
+8. ~~Row-Level Security is not enforced in the database~~ — closed for the
+   encrypted-data tables. Migration 0007 enables (and forces) RLS on
+   `profiles` and `history_entries`: every command matches only rows whose
+   `subject_id` equals the `app.subject_id` GUC, which the app pins to the
+   verified identity per transaction (`app/core/storage/rls.py`, called from
+   `require_session` and before every scoped statement). An unset GUC
+   matches nothing, so an app-layer query that forgets its subject filter
+   fails closed instead of leaking another subject's data. `audit_events`
+   is insert-permissive (auth flows write rows before a session exists) and
+   read-scoped, with no UPDATE/DELETE policy — append-only at the database
+   level. Deliberately outside RLS: `users` (identity resolution precedes
+   verification), `refresh_tokens` (rotation looks rows up by hash in a
+   pre-auth flow), and the shared operational tables. The startup plaintext
+   check enumerates each subject so it keeps seeing every row under RLS.
+   Enforcement itself requires a PostgreSQL instance and is verified at
+   deployment review; SQLite development keeps app-layer filtering only.
 9. **Analytics remains a JSON file.** Deliberate (local-only, denylisted
     counters), but it is the one store outside the database; retention is a
     500-event cap.

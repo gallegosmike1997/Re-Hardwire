@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.encryption import seal, unseal
 from app.core.models import HistoryEntry
+from app.core.storage.rls import set_subject_scope
 
 
 def _now() -> datetime:
@@ -79,6 +80,7 @@ async def list_history(
     db: AsyncSession, user_id: UUID, session_id: Optional[str] = None
 ) -> List[dict]:
     """Return the subject's stored sessions, newest first, optionally filtered."""
+    await set_subject_scope(db, user_id)
     query = (
         select(HistoryEntry)
         .where(HistoryEntry.subject_id == user_id)
@@ -96,6 +98,7 @@ async def get_history(db: AsyncSession, user_id: UUID, entry_id: str) -> Optiona
     parsed = _parse_entry_id(entry_id)
     if parsed is None:
         return None
+    await set_subject_scope(db, user_id)
     result = await db.execute(
         select(HistoryEntry).where(
             HistoryEntry.subject_id == user_id,
@@ -108,6 +111,7 @@ async def get_history(db: AsyncSession, user_id: UUID, entry_id: str) -> Optiona
 
 async def save_history(db: AsyncSession, user_id: UUID, session: dict) -> dict:
     """Persist a session for ``subject``, assigning an id and timestamps."""
+    await set_subject_scope(db, user_id)
     record_id: UUID | None = None
     if session.get("id"):
         record_id = _parse_entry_id(session["id"])
@@ -138,6 +142,7 @@ async def save_history(db: AsyncSession, user_id: UUID, session: dict) -> dict:
         row.protocol_used = session.get("protocolUsed") or row.protocol_used
 
     await db.commit()
+    await set_subject_scope(db, user_id)
     await db.refresh(row)
     return _record_to_dict(row)
 
@@ -160,6 +165,7 @@ async def delete_history(db: AsyncSession, user_id: UUID, entry_id: str) -> bool
     parsed = _parse_entry_id(entry_id)
     if parsed is None:
         return False
+    await set_subject_scope(db, user_id)
     result = await db.execute(
         sa_delete(HistoryEntry).where(
             HistoryEntry.subject_id == user_id,
@@ -172,5 +178,6 @@ async def delete_history(db: AsyncSession, user_id: UUID, entry_id: str) -> bool
 
 async def clear_history(db: AsyncSession, user_id: UUID) -> None:
     """Remove every stored session for the subject."""
+    await set_subject_scope(db, user_id)
     await db.execute(sa_delete(HistoryEntry).where(HistoryEntry.subject_id == user_id))
     await db.commit()

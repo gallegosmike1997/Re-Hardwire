@@ -132,6 +132,17 @@ class Settings:
     mfa_totp_drift = int(os.getenv("MFA_TOTP_DRIFT", "4"))
     mfa_allow_backup_codes = os.getenv("MFA_ALLOW_BACKUP_CODES", "true").strip().lower() == "true"
 
+    # --- Email/password authentication (review package issue 3) ---
+    #: scrypt cost parameters for password hashing. Defaults target ~32 MiB
+    #: per hash; lower them only for local test runs.
+    password_scrypt_n = int(os.getenv("PASSWORD_SCRYPT_N", "32768"))
+    password_scrypt_r = int(os.getenv("PASSWORD_SCRYPT_R", "8"))
+    password_scrypt_p = int(os.getenv("PASSWORD_SCRYPT_P", "1"))
+    #: Consecutive failed logins before the account locks...
+    password_lockout_threshold = int(os.getenv("PASSWORD_LOCKOUT_THRESHOLD", "5"))
+    #: ...for this many seconds.
+    password_lockout_seconds = int(os.getenv("PASSWORD_LOCKOUT_SECONDS", "900"))
+
     # --- Production hardening (review package issues 1-3) ---
     #: Trust X-Forwarded-For / X-Real-IP when the app sits behind a reverse
     #: proxy or load balancer. Leave false when clients can reach the app

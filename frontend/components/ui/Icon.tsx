@@ -27,6 +27,7 @@ export type IconName =
   | 'stop'
   | 'activity'
   | 'menu'
+  | 'note'
   | 'close';
 
 const PATHS: Record<IconName, string> = {
@@ -50,6 +51,7 @@ const PATHS: Record<IconName, string> = {
   stop: 'M6 6h12v12H6z',
   activity: 'M22 12h-4l-3 8-4-16-3 8H2',
   menu: 'M4 7h16M4 12h16M4 17h16',
+  note: 'M6 3h12a1 1 0 0 1 1 1v9l-6 6H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM13 21v-4a2 2 0 0 1 2-2h4M8 8h8M8 12h5',
   close: 'm6 6 12 12M18 6 6 18',
 };
 

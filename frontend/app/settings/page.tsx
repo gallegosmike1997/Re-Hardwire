@@ -438,6 +438,30 @@ export default function SettingsPage() {
             onChange={(next) => updateUi({ reducedMotion: next })}
           />
           <Toggle
+            label="Sticky notes"
+            description="Show a small notes overlay on every page. Notes are saved only on this device."
+            checked={ui.stickyNotesEnabled}
+            onChange={(next) => updateUi({ stickyNotesEnabled: next })}
+          />
+          <label className="flex items-center justify-between gap-4 rounded-lg border border-edge/70 bg-panelsoft/50 px-3 py-2.5">
+            <span className="text-sm text-slate-200">Sticky note color</span>
+            <select
+              aria-label="Sticky note color"
+              className="hw-focus rounded-lg border border-edge bg-panel px-2.5 py-2 text-xs text-slate-200"
+              value={ui.noteColor}
+              disabled={!ui.stickyNotesEnabled}
+              onChange={(event) =>
+                updateUi({ noteColor: event.target.value as 'yellow' | 'blue' | 'green' | 'pink' | 'orange' })
+              }
+            >
+              <option value="yellow">Yellow</option>
+              <option value="blue">Blue</option>
+              <option value="green">Green</option>
+              <option value="pink">Pink</option>
+              <option value="orange">Orange</option>
+            </select>
+          </label>
+          <Toggle
             label="Quiet sensory mode"
             description="Remove ambient background effects, card lift, and decorative shadows."
             checked={ui.quietMode}

@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Input, Toggle } from '@/components/ui/Input';
 import { Notice, StatTile } from '@/components/ui/StatTile';
 import { useProfileStore } from '@/state/useProfileStore';
+import { DeviceSessionCard } from '@/components/account/DeviceSessionCard';
 
 const PERMISSIONS = [
   { key: 'chat', label: 'Coaching chat', description: 'Talk with the configured coaching service.' },
@@ -104,6 +105,8 @@ export default function AccountPage() {
           Third-party sign-in is not configured for this deployment. This profile stays on this device and is not linked to Google, GitHub, or Facebook.
         </Notice>
       </section>
+
+      <DeviceSessionCard />
 
       <section className="space-y-3">
         <h2 className="flex items-center gap-2 text-sm font-medium text-slate-200">

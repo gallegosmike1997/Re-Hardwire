@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from datetime import datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,6 +49,43 @@ async def get_user_by_subject(db: AsyncSession, subject: str) -> User | None:
 async def create_anonymous_user(db: AsyncSession, subject: str) -> User:
     """Persist a new anonymous device user for ``subject``."""
     user = User(provider_sub=subject, email=None, mfa_enabled=False)
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    return user
+
+
+async def get_user_by_email(db: AsyncSession, email: str) -> User | None:
+    """Return the live (non-deleted) user for a normalized email, or None."""
+    if not email:
+        return None
+    result = await db.execute(
+        select(User).where(User.email == email.lower(), User.deleted_at.is_(None))
+    )
+    return result.scalar_one_or_none()
+
+
+def new_email_subject() -> str:
+    """Mint an opaque subject identifier for an email/password account.
+
+    Deliberately does not contain the email itself: the value lands in JWT
+    ``sub`` claims and audit subject prefixes, and emails can be up to 254
+    characters, which would overflow ``provider_sub``.
+    """
+    return f"eml_{uuid.uuid4().hex}"
+
+
+async def create_email_user(
+    db: AsyncSession, subject: str, email: str, password_hash: str
+) -> User:
+    """Persist a new email/password user for ``subject``."""
+    user = User(
+        provider_sub=subject,
+        email=email.lower(),
+        password_hash=password_hash,
+        password_updated_at=datetime.now(timezone.utc),
+        mfa_enabled=False,
+    )
     db.add(user)
     await db.commit()
     await db.refresh(user)

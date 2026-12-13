@@ -10,6 +10,7 @@ import { useProtocolStore } from '@/state/useProtocolStore';
 import { useSystemStore } from '@/state/useSystemStore';
 import { ThemeController } from '@/components/settings/ThemeController';
 import { FirstLaunchModal } from '@/components/legal/FirstLaunchModal';
+import { StickyNoteOverlay } from '@/components/notes/StickyNoteOverlay';
 import { useHistoryStore } from '@/state/useHistoryStore';
 import { usePracticeStore } from '@/state/usePracticeStore';
 import { useSuccessStore } from '@/state/useSuccessStore';
@@ -101,6 +102,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="mx-auto w-full max-w-6xl animate-fade-up">{children}</div>
           </main>
           <MobileNav />
+          <StickyNoteOverlay />
           <FirstLaunchModal />
         </div>
       </div>

@@ -20,6 +20,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Index,
+    text,
 )
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -39,6 +40,19 @@ class User(Base):
     provider_sub: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     #: Normalized email (lowercased) for lookup; nullable for anonymous subjects.
     email: Mapped[str | None] = mapped_column(String(255), unique=True, index=True, nullable=True)
+    #: Serialized scrypt hash of the password (services/passwords.py); NULL
+    #: for anonymous and OIDC-only identities, which cannot use email login.
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    #: When the password hash was last (re)written.
+    password_updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    #: Consecutive failed email/password logins; reset on success.
+    failed_login_count: Mapped[int] = mapped_column(
+        Integer, default=0, server_default=text("0"), nullable=False
+    )
+    #: When set and in the future, email/password login is refused.
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     #: Whether MFA is enrolled for this user.
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     #: Encrypted TOTP secret (Base32).

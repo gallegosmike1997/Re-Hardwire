@@ -13,8 +13,19 @@ The guided practices are brief adaptations of publicly available U.S. Department
 | Helpful thinking | [VA: Helpful thinking](https://www.ptsd.va.gov/disaster_events/for_everyone/helpful_thinking.asp) |
 | Problem-solving, activity, and connection | [VA: Skills for Psychological Recovery](https://www.ptsd.va.gov/disaster_events/for_providers/skills_psych_recovery.asp) |
 | Personal support plan structure | [VA National Center for PTSD: Safety Plan app](https://www.ptsd.va.gov/appvid/mobile/safety_plan_app.asp) |
+| Paced belly breathing; longer exhale; movement practice; behavioral activation | [VA: Physical strategies for coping](https://www.ptsd.va.gov/professional/treat/care/toolkits/provider/selfHelpPhysical.asp) and [VA PTSD Coach Online: Relax through breathing](https://www.ptsd.va.gov/apps/ptsdcoachonline/tools/relax-through-breathing/index.html) — checked 2026-12-13 |
+| Muscle release (progressive muscle relaxation) | [VA Whole Health: Progressive Muscle Relaxation handout](https://www.va.gov/WHOLEHEALTHLIBRARY/docs/Progressive-Muscle-Relaxation.pdf) — checked 2026-12-13 |
+| Stress signals scan | [NIMH: I'm So Stressed Out fact sheet](https://www.nimh.nih.gov/health/publications/so-stressed-out-fact-sheet) — checked 2026-12-13 |
+| Planning an enjoyable activity | [VA PTSD Coach Online: Plan something enjoyable worksheet](https://www.ptsd.va.gov/apps/ptsdcoachonline/tools/plan-something-enjoyable/pages/files/plan-something-enjoyable-worksheet.pdf) — checked 2026-12-13 |
+| Worry window (scheduled worry time) | [VA MIRECC VISN 16: STOP WORRY self-help workbook](https://www.mirecc.va.gov/visn16/docs/stop_worry_self-help_workbook.pdf) — checked 2026-12-13 |
+| Sleep wind-down routine | [VA National Center for PTSD: CBT-i Coach app](https://www.ptsd.va.gov/appvid/mobile/cbticoach_app_public.asp) — checked 2026-12-13 |
+| Day-balance and reaching-out plans | [VA: Skills for Psychological Recovery](https://www.ptsd.va.gov/disaster_events/for_providers/skills_psych_recovery.asp) — checked 2026-12-13 |
+| Mindful noting | [VA National Center for PTSD: Mindfulness Coach app](https://www.ptsd.va.gov/appvid/mobile/mindfulcoach_app.asp) — checked 2026-12-13 |
+| Sensory grounding; focus fidget | [VA PTSD Coach Online: Be in the moment](https://www.ptsd.va.gov/apps/ptsdcoachonline/tools/be-in-the-moment/pages/page-1.html) — checked 2026-12-13 |
+| Cognitive challenge | [VA SPR: Helpful Thinking Worksheet](https://www.ptsd.va.gov/professional/treat/type/spr/docs/SPR20_HelpfulThink_Worksheet.pdf) — checked 2026-12-13 |
+| Thought record | [VA MIRECC VISN 5: Cognitive Behavioral Therapy Strategies](https://www.mirecc.va.gov/visn5/EBT/CBT-D/Cognitive_Behavioral_Therapy_Strategies.pdf) — checked 2026-12-13 |
 
-The source register documents inspiration and provenance. It does not imply that VA reviewed, approved, or endorses Re-Hardwire.
+The source register documents inspiration and provenance. It does not imply that VA, NIMH, or any other organization reviewed, approved, or endorses Re-Hardwire.
 
 ## Conversation review
 

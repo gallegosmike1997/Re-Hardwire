@@ -104,6 +104,7 @@ export const config = {
     winsKey: 're-hardwire-wins',
     supportPlanKey: 're-hardwire-support-plan',
     practiceKey: 're-hardwire-practice-feedback',
+    stickyNotesKey: 're-hardwire-sticky-notes',
   },
 } as const;
 
