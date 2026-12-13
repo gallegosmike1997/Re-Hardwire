@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.encryption import seal, unseal
 from app.core.models import Profile
+from app.core.storage.rls import set_subject_scope
 from sqlalchemy import select
 
 
@@ -75,6 +76,7 @@ def _row_to_dict(row: Profile, subject: str) -> dict:
 
 
 async def _select_profile(db: AsyncSession, user_id: UUID) -> Profile | None:
+    await set_subject_scope(db, user_id)
     result = await db.execute(select(Profile).where(Profile.subject_id == user_id))
     return result.scalar_one_or_none()
 
@@ -119,6 +121,7 @@ async def _seed_row_if_missing(db: AsyncSession, user_id: UUID) -> Profile:
         row = Profile(subject_id=user_id)
         db.add(row)
         await db.commit()
+        await set_subject_scope(db, user_id)
         await db.refresh(row)
     return row
 
@@ -132,6 +135,7 @@ async def reset_profile(db: AsyncSession, user_id: UUID, subject: str) -> dict:
     row.preferences_enc = seal(json.dumps(defaults["preferences"], ensure_ascii=False))
     row.permissions_enc = seal(json.dumps(defaults["permissions"]))
     await db.commit()
+    await set_subject_scope(db, user_id)
     await db.refresh(row)
     profile = _row_to_dict(row, subject)
     profile["id"] = subject

@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/ui/Icon';
 import { usePracticeStore } from '@/state/usePracticeStore';
+import { useProfileStore } from '@/state/useProfileStore';
+import { useStickyNotesStore } from '@/state/useStickyNotesStore';
 
 type Skill = {
   id: string;
@@ -116,8 +118,8 @@ const SKILLS: Skill[] = [
     group: 'Settle',
     time: '3 minutes',
     description: 'Observe thoughts without judgment, letting them pass like clouds.',
-    source: 'Mindfulness-based stress reduction practices',
-    sourceUrl: '#',
+    source: 'VA Mobile App · Mindfulness Coach',
+    sourceUrl: 'https://www.ptsd.va.gov/appvid/mobile/mindfulcoach_app.asp',
     steps: [
       'Sit comfortably and close your eyes if that feels okay.',
       'Notice thoughts as they arise, naming them silently (e.g., "planning", "worrying").',
@@ -132,8 +134,8 @@ const SKILLS: Skill[] = [
     group: 'Sensory',
     time: '3 minutes',
     description: 'Use touch and texture to anchor attention to the present moment.',
-    source: 'Commercially-recognized sensory grounding tools',
-    sourceUrl: '#',
+    source: 'VA PTSD Coach Online · be in the moment',
+    sourceUrl: 'https://www.ptsd.va.gov/apps/ptsdcoachonline/tools/be-in-the-moment/pages/page-1.html',
     steps: [
       'Place your hand on a textured surface (table, fabric, stone).',
       'Notice the temperature, pressure, and pattern beneath your palm.',
@@ -148,8 +150,8 @@ const SKILLS: Skill[] = [
     group: 'Sensory',
     time: '2 minutes',
     description: 'Channel restless energy into a simple, repeatable hand movement.',
-    source: 'Commercially-recognized focus/fidget interventions',
-    sourceUrl: '#',
+    source: 'VA PTSD Coach Online · be in the moment',
+    sourceUrl: 'https://www.ptsd.va.gov/apps/ptsdcoachonline/tools/be-in-the-moment/pages/page-1.html',
     steps: [
       'Choose a small object (worry stone, pen, fabric edge).',
       'Run your thumb back and forth along one edge.',
@@ -164,8 +166,8 @@ const SKILLS: Skill[] = [
     group: 'Cognitive',
     time: '5 minutes',
     description: 'Identify and question a thought distortion using structured steps.',
-    source: 'Evidence-based cognitive training exercises',
-    sourceUrl: '#',
+    source: 'VA Skills for Psychological Recovery · helpful thinking worksheet',
+    sourceUrl: 'https://www.ptsd.va.gov/professional/treat/type/spr/docs/SPR20_HelpfulThink_Worksheet.pdf',
     steps: [
       'Name the troubling thought in one sentence.',
       'Identify the cognitive distortion (e.g., "all-or-nothing", "catastrophizing").',
@@ -180,8 +182,8 @@ const SKILLS: Skill[] = [
     group: 'Cognitive',
     time: '7 minutes',
     description: 'Write down a stressful thought and examine it with balanced questions.',
-    source: 'CBT thought record adaptations',
-    sourceUrl: '#',
+    source: 'VA MIRECC · cognitive behavioral therapy strategies',
+    sourceUrl: 'https://www.mirecc.va.gov/visn5/EBT/CBT-D/Cognitive_Behavioral_Therapy_Strategies.pdf',
     steps: [
       'Describe the situation that triggered the thought.',
       'Record the automatic thought and rate your belief in it (0-100%).',
@@ -197,8 +199,8 @@ const SKILLS: Skill[] = [
     group: 'Act',
     time: '5 minutes',
     description: 'Choose one small activity to reconnect with valued living.',
-    source: 'Behavioral activation therapy tools',
-    sourceUrl: '#',
+    source: 'VA Skills for Psychological Recovery · positive activities',
+    sourceUrl: 'https://www.ptsd.va.gov/disaster_events/for_providers/skills_psych_recovery.asp',
     steps: [
       'List one activity you used to enjoy or found meaningful.',
       'Shrink it to the smallest manageable version.',
@@ -206,6 +208,163 @@ const SKILLS: Skill[] = [
       'Afterward, note what you experienced without judgment.',
     ],
     careNote: 'If completing the activity feels impossible, start with something even smaller.',
+  },
+  {
+    id: 'paced-breathing',
+    title: 'Breathe lower and slower',
+    group: 'Settle',
+    time: '2 minutes',
+    description: 'Breathe from your belly instead of your chest to settle your system.',
+    source: 'VA PTSD Coach Online · relax through breathing',
+    sourceUrl: 'https://www.ptsd.va.gov/apps/ptsdcoachonline/tools/relax-through-breathing/index.html',
+    steps: [
+      'Sit or stand in a comfortable position. Rest one hand on your belly and one on your chest.',
+      'Breathe in through your nose, letting the air move deep into your belly. The lower hand can rise while the upper one barely moves.',
+      'Breathe out slowly and gently, without pushing. Let the belly fall on its own.',
+      'Keep going at your own easy pace. If it feels effortful, let your breathing return to normal.',
+    ],
+    careNote: 'There is no need to take the deepest breath possible. Slower and lower beats bigger.',
+  },
+  {
+    id: 'longer-exhale',
+    title: 'Let the exhale run longer',
+    group: 'Settle',
+    time: '1 minute',
+    description: 'A controlled, slightly longer out-breath can turn the volume down.',
+    source: 'VA National Center for PTSD · physical strategies',
+    sourceUrl: 'https://www.ptsd.va.gov/professional/treat/care/toolkits/provider/selfHelpPhysical.asp',
+    steps: [
+      'Breathe in through your nose at a comfortable pace.',
+      'Breathe out through your mouth, letting the exhale take a little longer than the inhale.',
+      'Repeat a few rounds without holding your breath or straining.',
+      'Notice whether anything softened, even a little. Then let your breathing do its own thing.',
+    ],
+    careNote: 'If you feel lightheaded, breathe normally and try again later with a gentler pace.',
+  },
+  {
+    id: 'muscle-release',
+    title: 'Release the tension you are holding',
+    group: 'Sensory',
+    time: '4 minutes',
+    description: 'Tense and release muscle groups one at a time to unwind physical stress.',
+    source: 'VA Whole Health · progressive muscle relaxation',
+    sourceUrl: 'https://www.va.gov/WHOLEHEALTHLIBRARY/docs/Progressive-Muscle-Relaxation.pdf',
+    steps: [
+      'Sit or lie down somewhere you will not be disturbed. Breathe in slowly.',
+      'Pick an easy muscle group, like your hands. Tense it for about five seconds while breathing in.',
+      'Let go all at once, breathing out. Notice the difference between tension and release.',
+      'Move to another group, like shoulders, jaw, or feet. Finish whenever you like.',
+    ],
+    careNote: 'Never tense to the point of pain. Skip any area with an injury, and stop if you cramp or feel worse.',
+  },
+  {
+    id: 'stress-signals',
+    title: 'Map your early stress signals',
+    group: 'Think',
+    time: '3 minutes',
+    description: 'Learn how stress shows up in your body, thoughts, and actions.',
+    source: 'National Institute of Mental Health · I’m So Stressed Out',
+    sourceUrl: 'https://www.nimh.nih.gov/health/publications/so-stressed-out-fact-sheet',
+    steps: [
+      'Think of the last few weeks. Where did stress show up first in your body, like jaw, stomach, or shoulders?',
+      'What did your mind start doing, like rehearsing worst cases or snapping to conclusions?',
+      'What did you start or stop doing, like avoiding people, scrolling, or skipping meals?',
+      'Pick one early signal. Naming it early gives you a moment to choose a response instead of being swept up.',
+    ],
+    careNote: 'This is self-observation, not a diagnosis. If distress keeps building, reaching out for support is a strength.',
+  },
+  {
+    id: 'move-a-minute',
+    title: 'Put your body in motion',
+    group: 'Act',
+    time: '2 minutes',
+    description: 'A short burst of movement can shift how stress sits in the body.',
+    source: 'VA National Center for PTSD · physical strategies',
+    sourceUrl: 'https://www.ptsd.va.gov/professional/treat/care/toolkits/provider/selfHelpPhysical.asp',
+    steps: [
+      'Choose a movement that fits right now: a walk to the end of the street, a stretch, standing up and sitting down a few times.',
+      'Set a small target, like one minute. You are not exercising for results today.',
+      'Move at a pace that lets you keep breathing through your nose.',
+      'When you finish, take one slow breath and notice your body before going back to what you were doing.',
+    ],
+    careNote: 'Skip movements that cause pain. Any amount counts; more is not required.',
+  },
+  {
+    id: 'plan-enjoyable',
+    title: 'Plan one enjoyable thing',
+    group: 'Act',
+    time: '4 minutes',
+    description: 'Give yourself something small to look forward to and make it real.',
+    source: 'VA PTSD Coach Online · plan something enjoyable',
+    sourceUrl: 'https://www.ptsd.va.gov/apps/ptsdcoachonline/tools/plan-something-enjoyable/pages/files/plan-something-enjoyable-worksheet.pdf',
+    steps: [
+      'Think of things you have enjoyed before, even slightly: music, a show, a food, a place, a person.',
+      'Choose one. Make it specific and small enough to actually happen.',
+      'Decide when and where. Put it in your calendar or tell someone if that helps.',
+      'Afterward, notice what it was like. Planning again gets easier each time, whatever the outcome.',
+    ],
+  },
+  {
+    id: 'worry-window',
+    title: 'Give worry an appointment',
+    group: 'Cognitive',
+    time: '6 minutes',
+    description: 'Set a bounded time and place for worry so it takes over less of your day.',
+    source: 'VA MIRECC · STOP WORRY self-help workbook',
+    sourceUrl: 'https://www.mirecc.va.gov/visn16/docs/stop_worry_self-help_workbook.pdf',
+    steps: [
+      'Pick a short daily window, like fifteen minutes at a set time, in one set place. Not near bedtime.',
+      'When a worry shows up outside that window, jot down a word or two for it and return your attention to what you were doing.',
+      'In the window, review your list. Sort it: what has a next step you can take, and what is beyond your control?',
+      'For one item with a next step, decide the smallest action. For the rest, practice letting the window close on time.',
+    ],
+    careNote: 'Postponing worry takes practice and rarely works perfectly. A worry that keeps returning deserves attention in the window, or a conversation with someone you trust.',
+  },
+  {
+    id: 'balanced-day',
+    title: 'Balance tomorrow’s load',
+    group: 'Act',
+    time: '5 minutes',
+    description: 'Mix necessary, restoring, and meaningful time so the day does not drain you.',
+    source: 'VA Skills for Psychological Recovery · positive activities',
+    sourceUrl: 'https://www.ptsd.va.gov/disaster_events/for_providers/skills_psych_recovery.asp',
+    steps: [
+      'Sketch tomorrow lightly. Mark what is necessary, like work or errands.',
+      'Mark at least one restoring slot, even ten minutes: rest, music, stepping outside.',
+      'Mark one small meaningful slot, if you can: something connected to a value or a person.',
+      'Look it over. If everything is necessary, protect the restoring slot first — it is what makes the rest doable.',
+    ],
+  },
+  {
+    id: 'reach-out-plan',
+    title: 'Make a reaching-out plan',
+    group: 'Connect',
+    time: '5 minutes',
+    description: 'Decide who you would contact, what you would say, and what you would ask for.',
+    source: 'VA Skills for Psychological Recovery · reaching out',
+    sourceUrl: 'https://www.ptsd.va.gov/disaster_events/for_providers/skills_psych_recovery.asp',
+    steps: [
+      'Name one or two people who have felt safe or steady before. They do not have to be perfect.',
+      'Write one sentence you could actually send, like “Having a rough day. Could you check in tonight?”',
+      'Decide what would help most: company, distraction, help with one task, or just telling someone.',
+      'Keep the plan where you can find it. Reaching out is a skill, and it gets lighter with a script ready.',
+    ],
+  },
+  {
+    id: 'sleep-wind-down',
+    title: 'Build a wind-down routine',
+    group: 'Settle',
+    time: '5 minutes',
+    description: 'A short, repeatable pre-sleep routine tells your body the day is ending.',
+    source: 'VA Mobile App · CBT-i Coach',
+    sourceUrl: 'https://www.ptsd.va.gov/appvid/mobile/cbticoach_app_public.asp',
+    steps: [
+      'Pick a time tonight to start winding down, about half an hour before you want lights out.',
+      'Choose two or three quiet steps in a row, like dimming lights, stretching, or reading something easy.',
+      'Park tomorrow’s business: write down the one thing you do not want to forget, and leave it for morning.',
+      'Keep screens out of the last stretch if you can, and repeat the same order nightly. The pattern is the point.',
+    ],
+    careNote: 'Ongoing sleep trouble is worth raising with a clinician. CBT-i Coach and similar programs can support that work.',
   },
 ];
 
@@ -221,13 +380,22 @@ export default function ToolsPage() {
   const toggleFavorite = usePracticeStore((state) => state.toggleFavorite);
   const setFeedback = usePracticeStore((state) => state.setFeedback);
   const practiceRef = useRef<HTMLElement>(null);
+  const stickyDefaultColor = useProfileStore((state) => state.ui.noteColor);
+  const stickyEnabled = useProfileStore((state) => state.ui.stickyNotesEnabled);
+  const updateUiPrefs = useProfileStore((state) => state.updateUi);
+  const addStickyNote = useStickyNotesStore((state) => state.addNote);
+  const [noteSaved, setNoteSaved] = useState(false);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return SKILLS.filter((skill) => {
       const matchesGroup = group === 'All tools'
         || (group === 'Saved for later' ? favorites.includes(skill.id) : skill.group === group);
-      const matchesQuery = !needle || `${skill.title} ${skill.group} ${skill.description}`.toLowerCase().includes(needle);
+      // Search across the whole practice, not just the summary card, so
+      // phrases like "sleep" or "worry" match practices that mention them
+      // in their steps or source.
+      const haystack = `${skill.title} ${skill.group} ${skill.description} ${skill.steps.join(' ')} ${skill.source}`;
+      const matchesQuery = !needle || haystack.toLowerCase().includes(needle);
       return matchesGroup && matchesQuery;
     });
   }, [favorites, group, query]);
@@ -235,7 +403,18 @@ export default function ToolsPage() {
   const begin = (skill: Skill) => {
     setActive(skill);
     setStep(0);
+    setNoteSaved(false);
     window.setTimeout(() => practiceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+  };
+
+  const savePracticeNote = () => {
+    if (!active) return;
+    const lines = [`Practice: ${active.title} (${active.time})`];
+    if (feedback[active.id] === 'helped') lines.push('This one helped.');
+    if (feedback[active.id] === 'not_for_me') lines.push('Not for me right now.');
+    if (!stickyEnabled) updateUiPrefs({ stickyNotesEnabled: true });
+    addStickyNote(lines.join('\n'), stickyDefaultColor);
+    setNoteSaved(true);
   };
 
   const next = () => {
@@ -267,7 +446,7 @@ export default function ToolsPage() {
           No account or connection needed for these tools
         </div>
         <p className="max-w-2xl text-xs leading-relaxed text-slate-500">
-          Practice pack 1.0.0. These practices link to public VA self-help sources. Re-Hardwire adaptations have not yet received independent clinical review, and VA does not endorse this app. Practice saves and feedback stay on this device.
+          Practice pack 1.1.0. These practices link to public self-help sources, mainly from the U.S. Department of Veterans Affairs and the National Institute of Mental Health. Re-Hardwire adaptations have not yet received independent clinical review, and these organizations do not endorse this app. Practice saves and feedback stay on this device.
         </p>
       </header>
 
@@ -383,7 +562,19 @@ export default function ToolsPage() {
                   </div>
                   <p className="text-[11px] text-slate-600" aria-live="polite">{feedback[active.id] ? 'Your note is saved only on this device.' : 'Optional. This is not sent to a clinician or service.'}</p>
                 </div>
-                <button type="button" onClick={() => { setActive(null); setStep(0); }} className="hw-focus rounded-lg border border-edgesoft px-4 py-2 text-sm text-slate-300 hover:bg-panelsoft">Choose another tool</button>
+                <div className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={savePracticeNote}
+                    disabled={noteSaved}
+                    className="hw-focus inline-flex min-h-10 items-center gap-2 rounded-lg border border-edgesoft px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-signal-500/40 hover:text-signal-300 disabled:opacity-60"
+                  >
+                    <Icon name="note" size={13} />
+                    {noteSaved ? 'Saved to your sticky notes' : 'Save a sticky note about this'}
+                  </button>
+                  {noteSaved && <p className="text-[11px] text-slate-600" aria-live="polite">Open the notes overlay (bottom-right) to edit it. Sticky notes stay on this device.</p>}
+                </div>
+                <button type="button" onClick={() => { setActive(null); setStep(0); setNoteSaved(false); }} className="hw-focus rounded-lg border border-edgesoft px-4 py-2 text-sm text-slate-300 hover:bg-panelsoft">Choose another tool</button>
               </div>
             )}
           </div>
@@ -411,7 +602,7 @@ export default function ToolsPage() {
       </aside>
 
       <footer className="text-[11px] leading-relaxed text-slate-600">
-        These brief practices are adapted from self-help materials published by the U.S. Department of Veterans Affairs. They are educational self-help, not therapy, diagnosis, or a treatment plan. A skill may not suit every person or situation; stop if it makes things harder.
+        These brief practices are adapted from public self-help materials published by the U.S. Department of Veterans Affairs and the National Institute of Mental Health. They are educational self-help, not therapy, diagnosis, or a treatment plan. A skill may not suit every person or situation; stop if it makes things harder.
       </footer>
     </div>
   );

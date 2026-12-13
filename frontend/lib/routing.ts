@@ -67,6 +67,7 @@ export const pageMeta: Record<string, { title: string; description: string }> = 
   '/protocol': { title: 'Re-Hardwire - Protocol', description: 'Select and configure your resilience protocol' },
   '/success': { title: 'Re-Hardwire - Success', description: 'Your wins and progress tracker' },
   '/account': { title: 'Re-Hardwire - Account', description: 'Manage your account and permissions' },
+  '/signin': { title: 'Re-Hardwire - Sign in', description: 'Optional account sign-in for this device session' },
   '/settings': { title: 'Re-Hardwire - Settings', description: 'App preferences and configuration' },
   '/dev': { title: 'Re-Hardwire - Dev', description: 'System status and developer tools' },
   '/lab': { title: 'Re-Hardwire - Lab', description: 'Protocol routing laboratory and experiments' },

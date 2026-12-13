@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
+from app.core.storage import audit
 from app.core.storage import profile as store
 from app.services import analytics, auth
 
@@ -66,6 +67,11 @@ async def update_profile(
     updates = payload.model_dump(exclude_unset=True)
     merged = await store.save_profile(db, ctx.user.id, ctx.subject, updates)
     analytics.record_event("profile.update", {"keys": sorted(updates.keys())})
+    # Business audit trail (review package issue 7): field names only, never
+    # the values, so no profile content reaches the audit log.
+    await audit.record_audit_event(
+        db, ctx.user.id, "profile.update", {"keys": sorted(updates.keys())}
+    )
     return merged
 
 
@@ -77,4 +83,5 @@ async def reset_profile(
     """Restore the caller's default profile."""
     profile = await store.reset_profile(db, ctx.user.id, ctx.subject)
     analytics.record_event("profile.reset", {})
+    await audit.record_audit_event(db, ctx.user.id, "profile.reset", {})
     return profile

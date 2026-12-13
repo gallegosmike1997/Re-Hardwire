@@ -161,15 +161,36 @@ async def assert_no_plaintext_rows() -> None:
     Values written before FIELD_ENCRYPTION_KEY existed carry a ``plain:``
     prefix (review package issue 6). Serving them from production would
     silently keep health-adjacent data unencrypted.
+
+    On PostgreSQL the RLS policies (migration 0007) hide rows whose subject
+    does not match the ``app.subject_id`` GUC, so the check enumerates every
+    user and counts per subject — otherwise it would silently match nothing.
     """
     from sqlalchemy import text
 
     async with engine.begin() as conn:
+        per_subject: list[str] | None = None
+        if conn.dialect.name == "postgresql":
+            result = await conn.execute(text("SELECT id FROM users"))
+            per_subject = [str(row[0]) for row in result.all()]
+
         for table, column in _PLAINTEXT_CHECK_COLUMNS:
-            result = await conn.execute(
-                text(f"SELECT count(*) FROM {table} WHERE {column} LIKE 'plain:%'")
-            )
-            count = result.scalar_one()
+            if per_subject is None:
+                result = await conn.execute(
+                    text(f"SELECT count(*) FROM {table} WHERE {column} LIKE 'plain:%'")
+                )
+                count = result.scalar_one()
+            else:
+                count = 0
+                for subject_id in per_subject:
+                    await conn.execute(
+                        text("SELECT set_config('app.subject_id', :sid, true)"),
+                        {"sid": subject_id},
+                    )
+                    result = await conn.execute(
+                        text(f"SELECT count(*) FROM {table} WHERE {column} LIKE 'plain:%'")
+                    )
+                    count += result.scalar_one()
             if count:
                 raise RuntimeError(
                     f"Production startup blocked: {count} row(s) in {table}.{column} "

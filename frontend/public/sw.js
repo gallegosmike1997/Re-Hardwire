@@ -1,5 +1,7 @@
-const CACHE_NAME = 're-hardwire-shell-v3';
-const CORE_PAGES = ['/', '/now/', '/tools/', '/support-plan/', '/chat/', '/protocol/', '/success/', '/account/', '/settings/'];
+const CACHE_NAME = 're-hardwire-shell-v4';
+// Keep this list in sync with CORE_PAGES in lib/offline.ts — the file and the
+// service worker cannot share a module, so both must be updated together.
+const CORE_PAGES = ['/', '/now/', '/tools/', '/support-plan/', '/chat/', '/protocol/', '/success/', '/account/', '/signin/', '/settings/'];
 const APP_ASSETS = ['/offline.html', '/manifest.webmanifest', '/logo.svg', '/practice-manifest.json'];
 
 function isCacheable(response) {
