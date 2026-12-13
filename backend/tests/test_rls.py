@@ -15,7 +15,6 @@ from pathlib import Path
 
 from sqlalchemy import text
 
-from app.core.database import async_session
 from app.core.storage.rls import set_subject_scope
 
 MIGRATION_PATH = (
@@ -23,8 +22,12 @@ MIGRATION_PATH = (
 )
 
 
-def test_set_subject_scope_is_noop_off_postgresql():
+def test_set_subject_scope_is_noop_off_postgresql(client):
     """The helper must not disturb SQLite sessions (development and tests)."""
+
+    # conftest patches database.async_session per-test, so import it inside
+    # the test body to receive the isolated session factory.
+    from app.core.database import async_session
 
     async def _run() -> None:
         async with async_session() as db:
