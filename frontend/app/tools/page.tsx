@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/ui/Icon';
 import { usePracticeStore } from '@/state/usePracticeStore';
+import { useProfileStore } from '@/state/useProfileStore';
+import { useStickyNotesStore } from '@/state/useStickyNotesStore';
 
 type Skill = {
   id: string;
@@ -378,13 +380,22 @@ export default function ToolsPage() {
   const toggleFavorite = usePracticeStore((state) => state.toggleFavorite);
   const setFeedback = usePracticeStore((state) => state.setFeedback);
   const practiceRef = useRef<HTMLElement>(null);
+  const stickyDefaultColor = useProfileStore((state) => state.ui.noteColor);
+  const stickyEnabled = useProfileStore((state) => state.ui.stickyNotesEnabled);
+  const updateUiPrefs = useProfileStore((state) => state.updateUi);
+  const addStickyNote = useStickyNotesStore((state) => state.addNote);
+  const [noteSaved, setNoteSaved] = useState(false);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return SKILLS.filter((skill) => {
       const matchesGroup = group === 'All tools'
         || (group === 'Saved for later' ? favorites.includes(skill.id) : skill.group === group);
-      const matchesQuery = !needle || `${skill.title} ${skill.group} ${skill.description}`.toLowerCase().includes(needle);
+      // Search across the whole practice, not just the summary card, so
+      // phrases like "sleep" or "worry" match practices that mention them
+      // in their steps or source.
+      const haystack = `${skill.title} ${skill.group} ${skill.description} ${skill.steps.join(' ')} ${skill.source}`;
+      const matchesQuery = !needle || haystack.toLowerCase().includes(needle);
       return matchesGroup && matchesQuery;
     });
   }, [favorites, group, query]);
@@ -392,7 +403,18 @@ export default function ToolsPage() {
   const begin = (skill: Skill) => {
     setActive(skill);
     setStep(0);
+    setNoteSaved(false);
     window.setTimeout(() => practiceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+  };
+
+  const savePracticeNote = () => {
+    if (!active) return;
+    const lines = [`Practice: ${active.title} (${active.time})`];
+    if (feedback[active.id] === 'helped') lines.push('This one helped.');
+    if (feedback[active.id] === 'not_for_me') lines.push('Not for me right now.');
+    if (!stickyEnabled) updateUiPrefs({ stickyNotesEnabled: true });
+    addStickyNote(lines.join('\n'), stickyDefaultColor);
+    setNoteSaved(true);
   };
 
   const next = () => {
@@ -540,7 +562,19 @@ export default function ToolsPage() {
                   </div>
                   <p className="text-[11px] text-slate-600" aria-live="polite">{feedback[active.id] ? 'Your note is saved only on this device.' : 'Optional. This is not sent to a clinician or service.'}</p>
                 </div>
-                <button type="button" onClick={() => { setActive(null); setStep(0); }} className="hw-focus rounded-lg border border-edgesoft px-4 py-2 text-sm text-slate-300 hover:bg-panelsoft">Choose another tool</button>
+                <div className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={savePracticeNote}
+                    disabled={noteSaved}
+                    className="hw-focus inline-flex min-h-10 items-center gap-2 rounded-lg border border-edgesoft px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-signal-500/40 hover:text-signal-300 disabled:opacity-60"
+                  >
+                    <Icon name="note" size={13} />
+                    {noteSaved ? 'Saved to your sticky notes' : 'Save a sticky note about this'}
+                  </button>
+                  {noteSaved && <p className="text-[11px] text-slate-600" aria-live="polite">Open the notes overlay (bottom-right) to edit it. Sticky notes stay on this device.</p>}
+                </div>
+                <button type="button" onClick={() => { setActive(null); setStep(0); setNoteSaved(false); }} className="hw-focus rounded-lg border border-edgesoft px-4 py-2 text-sm text-slate-300 hover:bg-panelsoft">Choose another tool</button>
               </div>
             )}
           </div>

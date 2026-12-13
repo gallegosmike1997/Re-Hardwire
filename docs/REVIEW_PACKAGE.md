@@ -228,8 +228,11 @@ Still open:
    production guard refuses when `plain:` rows exist. A pre-production
    audit of an upgraded store should additionally re-encrypt them.
 7. ~~AuditEvent/AbuseRecord models exist but nothing writes them yet~~ —
-   closed for auth/session events; business events (history/profile edits)
-   still go to the JSON analytics store only.
+   closed. Auth/session events are audited, and business edits now are too:
+   profile update/reset and history save/delete append PII-redacted,
+   sealed rows with metadata only (field names, message counts — never
+   profile values or message content). Tests: `tests/test_audit_business.py`.
+   AbuseRecord rows are upserted by the rate limiter.
 8. ~~Row-Level Security is not enforced in the database~~ — closed for the
    encrypted-data tables. Migration 0007 enables (and forces) RLS on
    `profiles` and `history_entries`: every command matches only rows whose

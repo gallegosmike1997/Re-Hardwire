@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
+from app.core.storage import audit
 from app.core.storage import history as store
 from app.services import analytics, auth
 
@@ -57,6 +58,14 @@ async def create_session(
         "history.save",
         {"sessionId": record["sessionId"], "messages_count": len(record["messages"])},
     )
+    # Business audit trail (review package issue 7): outcome metadata only —
+    # message counts, never message content.
+    await audit.record_audit_event(
+        db,
+        ctx.user.id,
+        "history.save",
+        {"messages_count": len(record["messages"])},
+    )
     return record
 
 
@@ -83,4 +92,7 @@ async def delete_session(
     if not await store.delete_history(db, ctx.user.id, entry_id):
         raise HTTPException(status_code=404, detail="Session not found")
     analytics.record_event("history.delete", {"id": entry_id[:12]})
+    await audit.record_audit_event(
+        db, ctx.user.id, "history.delete", {"id": entry_id[:12]}
+    )
     return {"deleted": True, "id": entry_id}

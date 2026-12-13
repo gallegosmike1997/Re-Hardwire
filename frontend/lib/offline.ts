@@ -9,7 +9,10 @@ export type OfflineReadiness = {
 
 type WorkerReply = Omit<OfflineReadiness, 'supported'> & { type: string; error?: boolean };
 
-const CORE_PAGES = ['/', '/now/', '/tools/', '/support-plan/', '/chat/', '/protocol/', '/success/', '/account/', '/settings/'];
+// Keep this list in sync with CORE_PAGES in public/sw.js — the two files
+// cannot share a module, so both must be updated together (and the service
+// worker's CACHE_NAME bumped when the list changes).
+const CORE_PAGES = ['/', '/now/', '/tools/', '/support-plan/', '/chat/', '/protocol/', '/success/', '/account/', '/signin/', '/settings/'];
 const APP_ASSETS = ['/offline.html', '/manifest.webmanifest', '/logo.svg', '/practice-manifest.json'];
 
 export async function requestOfflineReadiness(prepare = false): Promise<OfflineReadiness> {
@@ -26,7 +29,7 @@ export async function requestOfflineReadiness(prepare = false): Promise<OfflineR
 
   try {
     if ('caches' in window) {
-      const cacheName = 're-hardwire-shell-v3';
+      const cacheName = 're-hardwire-shell-v4';
       const cache = await caches.open(cacheName);
 
       if (prepare) {

@@ -88,8 +88,8 @@ export default function HomePage() {
       <QuickWinWidget />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Card title="A practice library, ready when you are" subtitle="Short guided exercises you can use at your own pace.">
-          <p className="text-xs leading-relaxed text-slate-500">Grounding, gentle breathing, helpful thinking, problem-solving, positive activities, and connection. Choose what suits you and stop whenever you want.</p>
+        <Card title="A practice library, ready when you are" subtitle="Short guided exercises and step-by-step frameworks, at your own pace.">
+          <p className="text-xs leading-relaxed text-slate-500">Grounding, breathing, and movement for the moment; helpful thinking and worry tools for the loop in your head; sleep wind-downs, day-balance, and reaching-out plans for what comes next. Twenty-two practices, each linked to its public source.</p>
           <Link href="/tools" className="hw-focus mt-4 inline-flex min-h-10 items-center rounded-xl border border-edgesoft px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-signal-500/40 hover:text-signal-300">Explore the library</Link>
         </Card>
         <Card title="Your space, on your device" subtitle="Use the guided library without an account or subscription.">
