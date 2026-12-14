@@ -32,6 +32,10 @@ venv/
 /.kombai/
 /.npm-cache/
 
+# AI security triage local runs
+/triage-report.json
+/triage-report.md
+
 # Capacitor / Android generated
 *.apk
 *.aab
