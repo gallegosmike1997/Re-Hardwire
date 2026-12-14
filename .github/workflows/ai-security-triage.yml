@@ -1,0 +1,51 @@
+name: AI security triage
+
+# Classifies open CodeQL alerts with Mistral and (optionally) drafts patch
+# PRs for mechanical fixes. Requires the MISTRAL_API_KEY repository secret;
+# without it the run falls back to heuristic triage and still publishes a
+# report. Scheduled runs are triage-only; enable auto-fix via a manual
+# dispatch (patch PRs always require human review and passing CI).
+on:
+  schedule:
+    - cron: '0 5 * * 1'  # Mondays 05:00 UTC, after the CodeQL weekly run
+  workflow_dispatch:
+    inputs:
+      auto_fix:
+        description: 'Draft patch PRs for AI-proposed fixes'
+        type: boolean
+        default: true
+
+concurrency:
+  group: ai-security-triage
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  security-events: read
+
+jobs:
+  triage:
+    name: Triage CodeQL alerts
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      security-events: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+      MISTRAL_MODEL: ${{ vars.MISTRAL_MODEL || 'mistral-large-latest' }}
+      AUTO_FIX: ${{ github.event_name == 'workflow_dispatch' && inputs.auto_fix || 'false' }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Run AI triage
+        run: python3 .github/scripts/ai_triage.py
+      - name: Upload triage report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ai-security-triage-report
+          path: |
+            triage-report.json
+            triage-report.md
+          if-no-files-found: ignore
