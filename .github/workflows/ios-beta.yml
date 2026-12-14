@@ -18,8 +18,10 @@ jobs:
     name: iOS simulator app
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      # TODO: Node.js 20 is past EOL (April 2026). Migrate node-version to an
+      # active LTS (24, EOL April 2028) once the frontend is verified on it.
+      - uses: actions/setup-node@v5
         with:
           node-version: 20
           cache: npm
@@ -45,7 +47,7 @@ jobs:
       - name: Package simulator app
         working-directory: frontend
         run: ditto -c -k --sequesterRsrc --keepParent build/Build/Products/Debug-iphonesimulator/App.app build/Re-Hardwire-beta-ios-simulator.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: re-hardwire-beta-ios-simulator
           path: frontend/build/Re-Hardwire-beta-ios-simulator.zip
