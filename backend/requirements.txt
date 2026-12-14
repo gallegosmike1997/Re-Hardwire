@@ -16,7 +16,7 @@ scipy
 # Database layer for per-user encrypted storage (task 2.1)
 aiosqlite>=0.19,<1.0
 SQLAlchemy>=2.0,<3.0
-alembic>=1.13,<2.0
+alembic>=1.20.1,<2.0
 # Production PostgreSQL: psycopg 3 drives both the async app engine
 # (postgresql+psycopg://) and Alembic's sync migration engine.
 psycopg[binary]>=3.1,<4.0
