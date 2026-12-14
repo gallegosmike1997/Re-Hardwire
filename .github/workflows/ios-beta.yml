@@ -45,7 +45,7 @@ jobs:
       - name: Package simulator app
         working-directory: frontend
         run: ditto -c -k --sequesterRsrc --keepParent build/Build/Products/Debug-iphonesimulator/App.app build/Re-Hardwire-beta-ios-simulator.zip
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: re-hardwire-beta-ios-simulator
           path: frontend/build/Re-Hardwire-beta-ios-simulator.zip
