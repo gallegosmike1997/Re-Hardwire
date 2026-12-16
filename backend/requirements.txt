@@ -16,7 +16,7 @@ transformers>=4.44
 scikit-learn>=1.5
 scipy>=1.18.1
 # Database layer for per-user encrypted storage (task 2.1)
-aiosqlite>=0.19,<1.0
+aiosqlite>=0.22.1,<1.0
 SQLAlchemy>=2.0,<3.0
 alembic>=1.13,<2.0
 # Production PostgreSQL: psycopg 3 drives both the async app engine
