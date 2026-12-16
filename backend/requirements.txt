@@ -1,18 +1,20 @@
-fastapi
-uvicorn
-pydantic
-python-dotenv
-httpx
+# Floors make the top-level deps visible to Dependabot version and
+# security updates; no upper bounds, so installs keep tracking latest.
+fastapi>=0.115
+uvicorn>=0.32
+pydantic>=2.9
+python-dotenv>=1.0
+httpx>=0.27
 pyjwt>=2.0,<3.0
 pyotp>=2.9,<3.0
 
-pytest
-sentence-transformers
-torch
-numpy
-transformers
-scikit-learn
-scipy
+pytest>=8.0
+sentence-transformers>=3.0
+torch>=2.4
+numpy>=1.26
+transformers>=4.44
+scikit-learn>=1.5
+scipy>=1.13
 # Database layer for per-user encrypted storage (task 2.1)
 aiosqlite>=0.19,<1.0
 SQLAlchemy>=2.0,<3.0

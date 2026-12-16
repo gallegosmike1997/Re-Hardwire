@@ -3,19 +3,43 @@
 # already enabled for this repo.
 version: 2
 updates:
-  # Frontend JavaScript dependencies
+  # Frontend JavaScript dependencies. Minor and patch bumps arrive as one
+  # grouped PR per week; majors stay separate for individual review.
   - package-ecosystem: "npm"
     directory: "/frontend"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
 
-  # Backend Python dependencies
+  # Backend Python dependencies. Grouping mirrors the npm entry: one
+  # minor/patch PR per week, majors separate.
   - package-ecosystem: "pip"
     directory: "/backend"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Backend base image (python:3.12-slim in backend/Dockerfile).
+  - package-ecosystem: "docker"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+
+  # Service images in docker-compose.yml (Postgres, etc.).
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "weekly"
 
   # Keep the pinned actions in .github/workflows current (and on
   # Node 24-compatible majors, per the workflow TODOs)
