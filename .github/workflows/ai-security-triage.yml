@@ -42,7 +42,7 @@ jobs:
         run: python3 .github/scripts/ai_triage.py
       - name: Upload triage report
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: ai-security-triage-report
           path: |
