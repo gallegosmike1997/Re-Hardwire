@@ -14,7 +14,7 @@ torch>=2.4
 numpy>=1.26
 transformers>=4.44
 scikit-learn>=1.5
-scipy>=1.13
+scipy>=1.18.1
 # Database layer for per-user encrypted storage (task 2.1)
 aiosqlite>=0.19,<1.0
 SQLAlchemy>=2.0,<3.0
