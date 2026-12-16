@@ -13,4 +13,9 @@ ext {
     androidxJunitVersion = '1.1.5'
     androidxEspressoCoreVersion = '3.5.1'
     cordovaAndroidVersion = '10.1.1'
+
+    // Capacitor 9's generated capacitor-cordova-android-plugins/build.gradle
+    // iterates this list but no longer generates the file that defined it;
+    // keep an empty default for plugin gradle hooks.
+    cdvPluginPostBuildExtras = []
 }
