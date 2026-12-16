@@ -4,7 +4,7 @@
 # linux wheel bundles CUDA runtime libraries and would grow the image by
 # several gigabytes for a dependency the routing engine only uses for
 # sentence embeddings.
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
