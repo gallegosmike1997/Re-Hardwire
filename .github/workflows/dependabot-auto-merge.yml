@@ -5,7 +5,10 @@ name: Dependabot auto-merge
 # pass. Branch protection on main must mark the CI checks required for
 # that to hold: without required checks, GitHub merges as soon as the
 # branch is mergeable, which skips CI. Major bumps stay manual by
-# design; patch and minor security-update PRs are included.
+# design; patch and minor security-update PRs are included. Docker and
+# docker-compose bumps are excluded: no CI job builds the images, so a
+# green run proves nothing about them (e.g. torch wheel availability
+# for a new python base image).
 on: pull_request
 
 permissions:
