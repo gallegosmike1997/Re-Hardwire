@@ -175,6 +175,8 @@ export function collectEmblemStats(input: {
     sharpBest: Math.max(
       getStorage<number>('re-hardwire-game-best-stroop') ?? 0,
       getStorage<number>('re-hardwire-game-best-math') ?? 0,
+      getStorage<number>('re-hardwire-game-best-series') ?? 0,
+      getStorage<number>('re-hardwire-game-best-search') ?? 0,
     ),
     simonBest: getStorage<number>('re-hardwire-game-best-simon') ?? 0,
     nbackBest: getStorage<number>('re-hardwire-game-best-nback') ?? 0,

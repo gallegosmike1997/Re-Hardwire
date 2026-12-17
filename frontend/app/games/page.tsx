@@ -1,9 +1,12 @@
 'use client';
 
+import { GoNoGo } from '@/components/games/GoNoGo';
 import { MentalMath } from '@/components/games/MentalMath';
 import { NBack } from '@/components/games/NBack';
+import { NumberSeries } from '@/components/games/NumberSeries';
 import { SimonSequence } from '@/components/games/SimonSequence';
 import { StroopChallenge } from '@/components/games/StroopChallenge';
+import { VisualSearch } from '@/components/games/VisualSearch';
 import { CrisisBar } from '@/components/safety/CrisisBar';
 import { Card, Icon } from '@/components/ui';
 
@@ -83,6 +86,45 @@ export default function GamesPage() {
             </div>
           </div>
           <MentalMath />
+        </Card>
+
+        <Card className="hw-panel" aria-label="Number series">
+          <div className="mb-4 flex items-center gap-3 border-b border-edge px-1 pb-3">
+            <span className="grid h-9 w-9 place-items-center rounded-xl border border-signal-400/20 bg-signal-500/10 text-signal-300">
+              <Icon name="code" size={17} />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-100">Number series</h2>
+              <p className="text-xs text-slate-500">Find the rule behind five numbers, pick the sixth.</p>
+            </div>
+          </div>
+          <NumberSeries />
+        </Card>
+
+        <Card className="hw-panel" aria-label="Go / no-go">
+          <div className="mb-4 flex items-center gap-3 border-b border-edge px-1 pb-3">
+            <span className="grid h-9 w-9 place-items-center rounded-xl border border-signal-400/20 bg-signal-500/10 text-signal-300">
+              <Icon name="stop" size={17} />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-100">Go / no-go</h2>
+              <p className="text-xs text-slate-500">Tap the green fast; keep still on the red.</p>
+            </div>
+          </div>
+          <GoNoGo />
+        </Card>
+
+        <Card className="hw-panel" aria-label="Visual search">
+          <div className="mb-4 flex items-center gap-3 border-b border-edge px-1 pb-3">
+            <span className="grid h-9 w-9 place-items-center rounded-xl border border-signal-400/20 bg-signal-500/10 text-signal-300">
+              <Icon name="flask" size={17} />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-100">Visual search</h2>
+              <p className="text-xs text-slate-500">One dot is different — find it before the field grows.</p>
+            </div>
+          </div>
+          <VisualSearch />
         </Card>
       </div>
 
