@@ -25,7 +25,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Run analysis
-        uses: ossf/scorecard-action@v2
+        # Pinned to an explicit release, not the floating @v2: the
+        # docker image this action runs from must resolve at Set up
+        # job time, and floating refs have failed to resolve here.
+        uses: ossf/scorecard-action@v2.6.0
         with:
           results_file: results.sarif
           results_format: sarif
