@@ -4,6 +4,7 @@ import { Icon } from '@/components/ui/Icon';
 import { OfflineReadinessCard } from '@/components/offline/OfflineReadinessCard';
 import { MoodCheckInWidget } from '@/components/dashboard/MoodCheckInWidget';
 import { QuickWinWidget } from '@/components/dashboard/QuickWinWidget';
+import { HabitWidget } from '@/components/dashboard/HabitWidget';
 
 const quickTools = [
   { title: 'Come back to right now', detail: 'Reconnect with the room around you', href: '/tools#grounding', kind: 'SETTLE', time: '2 min', icon: 'activity' },
@@ -87,6 +88,7 @@ export default function HomePage() {
 
       <MoodCheckInWidget />
       <QuickWinWidget />
+      <HabitWidget />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card title="A practice library, ready when you are" subtitle="Short guided exercises, guided paths that chain them, and step-by-step frameworks, at your own pace.">
