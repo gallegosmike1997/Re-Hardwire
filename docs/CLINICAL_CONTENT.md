@@ -28,6 +28,12 @@ The guided practices are brief adaptations of publicly available U.S. Department
 | Gratitude (catch three good things) | [VA Whole Health Library: Creating a Gratitude Practice](https://www.va.gov/WHOLEHEALTHLIBRARY/tools/creating-gratitude-practice.asp) — checked 2026-12-16 |
 | Mindful walk (noticing walk) | [VA National Center for PTSD: Mindfulness Coach app](https://www.ptsd.va.gov/appvid/mobile/mindfulcoach_app.asp) — checked 2026-12-16 |
 | Kind self-talk | [VA: Helpful thinking](https://www.ptsd.va.gov/disaster_events/for_everyone/helpful_thinking.asp) — checked 2026-12-16 |
+| Task thaw (two-minute start) | [VA: Skills for Psychological Recovery](https://www.ptsd.va.gov/disaster_events/for_providers/skills_psych_recovery.asp) — checked 2026-12-17 |
+| Self-compassion break | [VA National Center for PTSD: Mindfulness Coach app](https://www.ptsd.va.gov/appvid/mobile/mindfulcoach_app.asp) — checked 2026-12-17 |
+| Digital sunset | [VA National Center for PTSD: CBT-i Coach app](https://www.ptsd.va.gov/appvid/mobile/cbticoach_app_public.asp) — checked 2026-12-17 |
+| Leaves on a stream (thought defusion) | [VA National Center for PTSD: Mindfulness Coach app](https://www.ptsd.va.gov/appvid/mobile/mindfulcoach_app.asp) — checked 2026-12-17 |
+| Cold water reset | [VA: Self-care after a disaster](https://www.ptsd.va.gov/disaster_events/for_everyone/selfcare_after_disaster.asp) — checked 2026-12-17 |
+| Cognitive reframing worksheet (interactive) | [VA SPR: Helpful Thinking Worksheet](https://www.ptsd.va.gov/professional/treat/type/spr/docs/SPR20_HelpfulThink_Worksheet.pdf) — checked 2026-12-17 |
 | Guided paths (suggested orderings of registered practices; no new content) | — |
 
 The source register documents inspiration and provenance. It does not imply that VA, NIMH, or any other organization reviewed, approved, or endorses Re-Hardwire.

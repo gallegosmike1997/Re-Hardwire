@@ -9,9 +9,12 @@ Legend: `[x]` shipped · `[~]` in progress · `[ ]` not started
 ## docs/IDEAS_FEATURES.md
 
 - [x] Dashboard habits widget (shipped with the habit builder work, before the backlog existed)
-- [ ] Habit pack templates
+- [x] Habit pack templates (`/habits`, lib/habitPacks + import panel)
 - [ ] Habit chaining
-- [ ] Streak freeze days
+- [x] Streak freeze days (habit store + dashboard widget + habit list)
+- [x] Shareable profile ID card (`/share`, canvas PNG download)
+- [x] Profile QR code (`/share`, QR encodes the summary text itself)
+- [x] Tiered emblem/token rewards (dashboard EmblemShelf; digital-only, artwork pending)
 - [ ] Weekly reflection
 - [ ] Encrypted export/import
 - [ ] Wearable integration
@@ -31,16 +34,16 @@ Legend: `[x]` shipped · `[~]` in progress · `[ ]` not started
 ## docs/IDEAS_GUIDED_PRACTICES.md
 
 - [ ] Urge surfing
-- [ ] Self-compassion break
-- [ ] Cognitive defusion: leaves on a stream
+- [x] Self-compassion break (tools library)
+- [x] Cognitive defusion: leaves on a stream (tools library)
 - [ ] RAIN practice
 - [ ] Progressive muscle relaxation
 - [ ] Worry postponement
 - [ ] Opposite action coach
-- [ ] 2-minute task thaw
-- [ ] Digital sunset
+- [x] 2-minute task thaw (tools library)
+- [x] Digital sunset (tools library)
 - [ ] Morning light anchor
-- [ ] Cold-water reset
+- [x] Cold-water reset (tools library)
 - [ ] Grief wave
 - [ ] Pre-event social warm-up
 - [ ] Anger cooling valve
@@ -50,6 +53,7 @@ Legend: `[x]` shipped · `[~]` in progress · `[ ]` not started
 - [ ] Money-worry containment
 - [ ] Sleep onset body scan
 - [ ] Craving swap walk
+- [x] Cognitive reframing worksheet (interactive framework on /tools — wired the previously orphaned component)
 
 ## docs/IDEAS_VISUAL_ENHANCEMENTS.md
 

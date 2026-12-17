@@ -5,7 +5,10 @@ App-level functionality candidates. Everything here should stay consistent with 
 1. **Habit pack templates** — pre-built starter sets (sleep reset, morning launch, screen-time down) users can import in one tap
 2. **Habit chaining** — stack a new habit onto an existing anchor ("after coffee → stretch"), visualized as linked chain
 3. **Streak freeze days** — sick/travel days that pause streaks without breaking them
-4. **Weekly reflection** — gentle auto-generated summary of habits, mood trend, and wins with one reflective prompt
+4. **Shareable profile ID card** — opt-in ID-style card of the user's growth, generated on-device, downloadable as PNG
+5. **Profile QR code** — QR encoding the share-card summary text itself, so scanning shows the words with no link or profile behind it
+6. **Tiered emblem/token rewards** — digital-only, locally evaluated emblems (progress / participation / community / accomplishment) shown on the dashboard; artwork to follow
+7. **Weekly reflection** — gentle auto-generated summary of habits, mood trend, and wins with one reflective prompt
 5. **Encrypted export/import** — JSON backup so users own and can move their data
 6. **Wearable integration** — sleep/HRV/steps in, used to adjust recommended daily load
 7. **Mood-heatmap calendar** — month view coloring days by check-in trend

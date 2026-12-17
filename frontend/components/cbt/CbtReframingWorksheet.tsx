@@ -81,11 +81,15 @@ export function CbtReframingWorksheet() {
         </div>
 
         <div className="flex items-center justify-between pt-2">
-          {saved ? <Badge tone="win">Reframe Saved Locally</Badge> : <span />}
+          {saved ? <Badge tone="win">Reframe noted — it stays in this form only</Badge> : <span />}
           <Button type="submit" variant="primary" size="md">
-            Save Reframe
+            Complete reframe
           </Button>
         </div>
+        <p className="text-[11px] leading-relaxed text-slate-600">
+          Nothing here is stored or sent anywhere — completing the reframe simply confirms the exercise.
+          Copy anything you want to keep into your notes first.
+        </p>
       </form>
     </Card>
   );

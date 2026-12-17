@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { CbtReframingWorksheet } from '@/components/cbt/CbtReframingWorksheet';
 import { usePracticeStore } from '@/state/usePracticeStore';
 import { useProfileStore } from '@/state/useProfileStore';
 import { useStickyNotesStore } from '@/state/useStickyNotesStore';
@@ -450,6 +451,84 @@ const SKILLS: Skill[] = [
     ],
     careNote: 'Ongoing sleep trouble is worth raising with a clinician. CBT-i Coach and similar programs can support that work.',
   },
+  {
+    id: 'task-thaw',
+    title: 'Thaw the frozen task',
+    group: 'Act',
+    time: '2 minutes',
+    description: 'Break the paralysis on a task you keep avoiding by shrinking the first step until it is trivial.',
+    source: 'VA Skills for Psychological Recovery · positive activities',
+    sourceUrl: 'https://www.ptsd.va.gov/disaster_events/for_providers/skills_psych_recovery.asp',
+    steps: [
+      'Name the task and the dread in one honest sentence each — no editing.',
+      'Shrink it: what is the two-minute version? Opening the document counts. Writing one line counts.',
+      'Set a two-minute timer and do only that version.',
+      'When it rings, you are allowed to stop. Notice what happened: starting was the expensive part, and it is behind you now.',
+    ],
+  },
+  {
+    id: 'self-compassion-break',
+    title: 'Self-compassion break',
+    group: 'Think',
+    time: '3 minutes',
+    description: 'Three sentences and one gesture for the moments you would never talk to a friend that way.',
+    source: 'VA Mobile App · Mindfulness Coach',
+    sourceUrl: 'https://www.ptsd.va.gov/appvid/mobile/mindfulcoach_app.asp',
+    steps: [
+      'Say what is true: “This is a moment of struggle. This hurts.”',
+      'Say what is human: “Other people feel this too. I am not the only one.”',
+      'Put a hand where you feel the stress — chest, stomach, face — and say something kind: “May I be patient with myself now.”',
+      'If kindness feels out of reach, aim for neutral: “May I get through this next hour.” That still counts.',
+    ],
+    careNote: 'Self-criticism that feels constant or unsafe is worth bringing to a professional you trust.',
+  },
+  {
+    id: 'digital-sunset',
+    title: 'Digital sunset',
+    group: 'Settle',
+    time: '4 minutes',
+    description: 'Give screens a curfew tonight so your brain gets a real off-ramp from the day.',
+    source: 'VA Mobile App · CBT-i Coach',
+    sourceUrl: 'https://www.ptsd.va.gov/appvid/mobile/cbticoach_app_public.asp',
+    steps: [
+      'Pick tonight’s screen curfew — thirty to sixty minutes before you want to sleep.',
+      'Choose what fills the gap first, so the phone is not the default: a shower, a book, tomorrow’s clothes laid out.',
+      'Set the devices down somewhere charging, out of arm’s reach from the bed.',
+      'If you slip, notice it without a verdict and start the sunset again tomorrow. Routines are rebuilt, not resumed.',
+    ],
+  },
+  {
+    id: 'leaves-on-a-stream',
+    title: 'Leaves on a stream',
+    group: 'Think',
+    time: '5 minutes',
+    description: 'Set each thought on a leaf and let the stream carry it — practice seeing thoughts instead of arguing with them.',
+    source: 'VA Mobile App · Mindfulness Coach',
+    sourceUrl: 'https://www.ptsd.va.gov/appvid/mobile/mindfulcoach_app.asp',
+    steps: [
+      'Picture a slow stream. Leaves drift by at their own pace.',
+      'Place each thought that shows up on a leaf — “I’ll never finish this,” the grocery list, all of it.',
+      'Watch it float out of sight. If a thought sticks or returns, that is normal: place it on a new leaf.',
+      'If no thoughts come, watch the stream. If you drift off, notice and come back. The practice is the returning.',
+    ],
+    careNote: 'If distressing images keep arriving, pause and switch to a grounding practice, or stop for today.',
+  },
+  {
+    id: 'cold-water-reset',
+    title: 'Cold water reset',
+    group: 'Sensory',
+    time: '1 minute',
+    description: 'Use cold water on your hands and face to interrupt a rising panic or anger spike with a body-first signal.',
+    source: 'VA National Center for PTSD · grounding',
+    sourceUrl: 'https://www.ptsd.va.gov/disaster_events/for_everyone/selfcare_after_disaster.asp',
+    steps: [
+      'Run cold water over your wrists and the backs of your hands for thirty seconds. Focus on the exact sensation.',
+      'Splash cool water on your face, or hold a cold glass or can against your cheeks and neck.',
+      'Breathe out slowly while you do it — the exhale does half the work.',
+      'Finish by naming five things you can see. The spike has been interrupted twice: body and attention.',
+    ],
+    careNote: 'Skip ice-cold water if you have a heart condition or if intense cold has triggered panic before. This is an interrupt, not a treatment.',
+  },
 ];
 
 const GROUPS = ['All tools', 'Saved for later', 'Settle', 'Think', 'Act', 'Connect', 'Sensory', 'Cognitive'] as const;
@@ -864,6 +943,19 @@ export default function ToolsPage() {
           </div>
         </section>
       )}
+
+      <section aria-label="Guided worksheet" className="hw-panel space-y-3 p-4 sm:p-5">
+        <div>
+          <p className="hw-label">Sit down with a thought</p>
+          <h2 className="mt-1 text-base font-semibold tracking-tight text-slate-100">Cognitive reframing worksheet</h2>
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500">
+            An interactive version of the helpful-thinking framework: catch an automatic thought,
+            match it to the pattern it follows, and write the balanced alternative. Everything you
+            type stays in this form on your device — nothing is saved or sent when you leave.
+          </p>
+        </div>
+        <CbtReframingWorksheet />
+      </section>
 
       <aside className="rounded-xl border border-alarm/20 bg-alarm/5 p-4 sm:p-5" aria-label="Crisis support">
         <p className="text-sm font-semibold text-slate-100">Need urgent support?</p>
