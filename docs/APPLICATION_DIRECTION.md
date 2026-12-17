@@ -8,7 +8,7 @@ This document outlines where Re-Hardwire is headed over the life of the applicat
 - Habit builder (`/habits`): named habits with cues and healthier replacements, a daily schedule with time blocks, a local alert engine (in-app + optional system notifications), coach-chat plan generation with an offline fallback plan builder, and a dashboard habits widget on the home screen.
 - Coach chat with streaming replies, temporary/unsaved transcripts, and crisis-language handling that never reaches the coach service.
 - Session-gated FastAPI backend with per-subject database storage (see `docs/REVIEW_PACKAGE.md`); the web app runs fully offline-first when no API base URL is configured.
-- Candidate next features live in the `docs/IDEAS_*.md` backlog (features, guided practices, visual enhancements, customization, cognitive games, fidget widgets).
+- Candidate next features live in the `docs/IDEAS_*.md` backlog (features, guided practices, visual enhancements, customization, cognitive games, fidget widgets), with shipped status tracked in `docs/IDEAS_PROGRESS.md`.
 
 ## Long-term vision
 
