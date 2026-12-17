@@ -4,32 +4,8 @@ import { useEffect, useMemo } from 'react';
 import Link from 'next/link';
 
 import { Badge, Card, Icon } from '@/components/ui';
-import { formatTime12, hhmmToMinutes, occursOnDay, todayKey, weekdayOf, buildDaySchedule, findNextUp } from '@/lib/habitSchedule';
+import { buildDaySchedule, findNextUp, formatTime12, habitStreak, hhmmToMinutes, occursOnDay, todayKey, weekdayOf } from '@/lib/habitSchedule';
 import { useHabitStore } from '@/state/useHabitStore';
-
-/** Longest run of consecutive days (ending today, or yesterday when today
- *  has no completion yet) with at least one habit completed. Frozen days
- *  bridge the streak without adding to it. */
-function currentStreak(completions: string[], freezeDays: string[]): number {
-  const done = new Set(completions);
-  const frozen = new Set(freezeDays);
-  const cursor = new Date();
-  if (!done.has(todayKey(cursor)) && !frozen.has(todayKey(cursor))) {
-    cursor.setDate(cursor.getDate() - 1);
-  }
-  let streak = 0;
-  for (let guard = 0; guard < 400; guard += 1) {
-    const key = todayKey(cursor);
-    if (frozen.has(key)) {
-      cursor.setDate(cursor.getDate() - 1);
-      continue;
-    }
-    if (!done.has(key)) break;
-    streak += 1;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-  return streak;
-}
 
 /**
  * Dashboard surface for the habit builder: today's due habits with quick
@@ -60,7 +36,7 @@ export function HabitWidget() {
     () => habits.flatMap((habit) => habit.completions),
     [habits],
   );
-  const streak = useMemo(() => currentStreak(allCompletions, freezeDays), [allCompletions, freezeDays]);
+  const streak = useMemo(() => habitStreak(allCompletions, freezeDays), [allCompletions, freezeDays]);
   const frozenToday = freezeDays.includes(today);
   const nextUp = useMemo(() => {
     const now = new Date();
