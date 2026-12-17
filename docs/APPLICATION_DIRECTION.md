@@ -2,6 +2,14 @@
 
 This document outlines where Re-Hardwire is headed over the life of the application. It is a living scope statement, not a shipping guarantee. Every item below must pass security, privacy, and clinical review before it reaches users. Re-Hardwire remains education and self-guided support; it does not diagnose, provide emergency monitoring, or replace care from a qualified professional.
 
+## Where the app is now (snapshot)
+
+- Offline-first guided practice library (32 source-linked practices) with guided paths that chain practices in a helpful order, on a dark-first glass/orb interface with a Daylight light theme and a quiet sensory mode.
+- Habit builder (`/habits`): named habits with cues and healthier replacements, a daily schedule with time blocks, a local alert engine (in-app + optional system notifications), coach-chat plan generation with an offline fallback plan builder, and a dashboard habits widget on the home screen.
+- Coach chat with streaming replies, temporary/unsaved transcripts, and crisis-language handling that never reaches the coach service.
+- Session-gated FastAPI backend with per-subject database storage (see `docs/REVIEW_PACKAGE.md`); the web app runs fully offline-first when no API base URL is configured.
+- Candidate next features live in the `docs/IDEAS_*.md` backlog (features, guided practices, visual enhancements, customization, cognitive games, fidget widgets).
+
 ## Long-term vision
 
 Re-Hardwire starts as a mobile-first, offline-capable self-help app with a guided practice library and an optional coach chat backed by a prototype FastAPI service. The long-term direction is to evolve it into a durable, private, zero-cost mental-health support layer that runs primarily on the user's device, syncs only when the user chooses, and never gates core guided practices behind an account, subscription, or paywall.

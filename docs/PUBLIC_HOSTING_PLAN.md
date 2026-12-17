@@ -1,6 +1,6 @@
 # Public multi-user hosting plan
 
-**Status: proposed; not provisioned.** This repository is still a local prototype. Do not expose the current JSON-file backend to the public internet.
+**Status: proposed; not provisioned.** The repository runs a session-gated FastAPI backend backed by the database named by `DATABASE_URL` (see `docs/REVIEW_PACKAGE.md`), but it is still single-deployment software: do not expose an instance to the public internet until the identity, rate-limit, and review gates in this plan are met.
 
 ## Recommended service choices
 

@@ -1,4 +1,4 @@
-# FDA Software as a Medical Device (SaMD) Pre-Submission Packet (Week 38)
+# FDA Software as a Medical Device (SaMD) Pre-Submission Packet
 
 Regulatory pre-submission overview for Re-Hardwire digital coping tools.
 

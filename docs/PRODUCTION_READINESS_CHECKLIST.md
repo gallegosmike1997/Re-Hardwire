@@ -14,4 +14,4 @@
 |10| Backup / restore plan for `users_dir` | Documented, tested restore. | Manual check. |
 
 **Only when every row is satisfied may the instance be considered production‑ready.**  
-The checklist lives in `docs/PRODUCTION_READINESS_CHECKLIST.md` and is validated by the CI job `production‑check`.
+This checklist is the authoritative copy; CI runs the `Frontend checks` and `Backend checks` jobs (including `backend/tests/test_production_startup.py` and `backend/tests/test_production_hardening.py`), but the operational rows above are verified by hand at deploy time.
