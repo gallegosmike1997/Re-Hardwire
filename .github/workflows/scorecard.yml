@@ -1,0 +1,44 @@
+name: OpenSSF Scorecard
+
+# Weekly supply-chain posture scan (free on public repos). Results are
+# published as SARIF to Security > Code scanning, where each check
+# (pinned dependencies, token permissions, SAST, ...) links to its
+# remediation guidance.
+on:
+  branch_protection_rule:
+  schedule:
+    - cron: '20 6 * * 3'  # Wednesdays 06:20 UTC
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: read-all
+
+jobs:
+  scorecard:
+    name: Scorecard analysis
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Run analysis
+        uses: ossf/scorecard-action@v2
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: scorecard-sarif
+          path: results.sarif
+          retention-days: 5
+          if-no-files-found: ignore
+      - name: Upload to code scanning
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: results.sarif

@@ -1,0 +1,12 @@
+# Default owner: everything needs a review from the repo owner, which
+# also auto-requests review on Dependabot pull requests.
+* @gallegosmike1997
+
+# CI/CD, security workflows, and repo configuration
+/.github/ @gallegosmike1997
+
+# Backend (auth, crypto, database, scheduler)
+/backend/ @gallegosmike1997
+
+# Frontend (Next.js app, Capacitor shells)
+/frontend/ @gallegosmike1997

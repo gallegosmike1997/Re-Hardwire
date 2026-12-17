@@ -1,0 +1,42 @@
+name: Docker build
+
+# Builds the backend image and validates the compose file. This is the
+# check Dependabot's docker/docker-compose PRs were missing: auto-merge
+# excludes those ecosystems because no other job exercised them. Only
+# runs when backend or compose files change, so other PRs stay fast.
+on:
+  pull_request:
+    paths:
+      - "backend/**"
+      - "docker-compose.yml"
+      - ".github/workflows/docker-build.yml"
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "docker-compose.yml"
+      - ".github/workflows/docker-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-image:
+    name: Backend image builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v4
+      - name: Build backend image (GHA layer cache)
+        run: |
+          docker buildx build \
+            --load \
+            --tag re-hardwire-backend:ci \
+            --cache-from type=gha \
+            --cache-to type=gha,mode=max \
+            backend
+      - name: Validate docker-compose.yml
+        # POSTGRES_PASSWORD uses :? (required var); provide a dummy so
+        # config validation is about structure, not secrets.
+        run: POSTGRES_PASSWORD=ci-dummy docker compose -f docker-compose.yml config -q

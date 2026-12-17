@@ -4,8 +4,9 @@ name: Dependabot auto-merge
 # updates, so they merge automatically once the required status checks
 # pass. Branch protection on main must mark the CI checks required for
 # that to hold: without required checks, GitHub merges as soon as the
-# branch is mergeable, which skips CI. Major bumps stay manual by
-# design; patch and minor security-update PRs are included. Docker and
+# branch is mergeable, which skips CI. Patch and minor bumps auto-merge,
+# as do github-actions MAJOR bumps (Node-runtime updates that CI
+# exercises directly, per the dependabot.yml TODOs). Docker and
 # docker-compose bumps are excluded: no CI job builds the images, so a
 # green run proves nothing about them (e.g. torch wheel availability
 # for a new python base image).
@@ -27,10 +28,13 @@ jobs:
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
 
-      - name: Enable auto-merge for patch and minor updates
+      - name: Enable auto-merge
         if: >-
-          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
-          steps.metadata.outputs.update-type == 'version-update:semver-minor'
+          ((steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+            steps.metadata.outputs.update-type == 'version-update:semver-minor') &&
+            !startsWith(steps.metadata.outputs.package-ecosystem, 'docker')) ||
+          (steps.metadata.outputs.update-type == 'version-update:semver-major' &&
+            steps.metadata.outputs.package-ecosystem == 'github-actions')
         run: gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
