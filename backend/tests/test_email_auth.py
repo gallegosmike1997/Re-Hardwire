@@ -180,7 +180,9 @@ def test_login_mfa_required_and_accepted(client, monkeypatch, encryption_key):
 
     from app.core import config as config_module
 
-    secret = "JBSWY3DPEHPK3PXP"
+    # 160-bit base32 secret: pyotp >= 2.12 enforces NIST SP 800-63B's
+    # 112-bit minimum at TOTP construction time.
+    secret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
     monkeypatch.setattr(config_module.settings, "mfa_secret", secret, raising=False)
 
     registered = _register(client).json()
