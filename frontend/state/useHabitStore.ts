@@ -33,6 +33,8 @@ export interface Habit {
   days: Weekday[];
   /** What the user would rather be doing instead. */
   intent: string;
+  /** Excludes this habit from home dashboard summaries. */
+  isPrivate?: boolean;
   createdAt: string;
   archived: boolean;
   /** Completed "YYYY-MM-DD" local dates, newest last. */
@@ -381,4 +383,8 @@ export const useHabitStore = create<HabitState>((set, get) => ({
 /** Convenience selector: active (non-archived) habits. */
 export function selectActiveHabits(state: HabitState): Habit[] {
   return state.habits.filter((habit) => !habit.archived);
+}
+
+export function selectNonPrivateHabits(habits: Habit[]): Habit[] {
+  return habits.filter((habit) => !habit.isPrivate);
 }

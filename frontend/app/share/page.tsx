@@ -7,7 +7,7 @@ import { Card, Icon } from '@/components/ui';
 import { collectEmblemStats, evaluateEmblems, TIER_COLORS } from '@/lib/emblems';
 import { encode, renderSVG } from 'uqr';
 import { getStorage, setStorage } from '@/lib/storage';
-import { useHabitStore } from '@/state/useHabitStore';
+import { selectNonPrivateHabits, useHabitStore } from '@/state/useHabitStore';
 import { useRelationshipStore } from '@/state/useRelationshipStore';
 import { useSuccessStore } from '@/state/useSuccessStore';
 
@@ -67,7 +67,7 @@ export default function ShareCardPage() {
 
   const summary = useMemo(() => {
     if (!ready) return null;
-    const completions = habits.flatMap((habit) => habit.completions);
+    const completions = selectNonPrivateHabits(habits).flatMap((habit) => habit.completions);
     const stats = collectEmblemStats({
       habitCompletions: completions,
       freezeCount: freezeDays.length,

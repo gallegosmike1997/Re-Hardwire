@@ -28,7 +28,7 @@ Legend: `[x]` shipped · `[~]` in progress · `[ ]` not started
 - [ ] Voice journaling
 - [ ] Offline readiness score
 - [ ] Guided path builder
-- [ ] Privacy zones
+- [x] Privacy zones (private habits are excluded from dashboard and share-card summaries)
 - [ ] Data retention controls
 
 ## docs/IDEAS_GUIDED_PRACTICES.md
@@ -36,13 +36,13 @@ Legend: `[x]` shipped · `[~]` in progress · `[ ]` not started
 - [ ] Urge surfing
 - [x] Self-compassion break (tools library)
 - [x] Cognitive defusion: leaves on a stream (tools library)
-- [ ] RAIN practice
+- [x] RAIN practice (`/tools`, with source and optional stop guidance)
 - [ ] Progressive muscle relaxation
 - [ ] Worry postponement
 - [ ] Opposite action coach
 - [x] 2-minute task thaw (tools library)
 - [x] Digital sunset (tools library)
-- [ ] Morning light anchor
+- [x] Morning light anchor (`/tools`, with source and safety alternatives)
 - [x] Cold-water reset (tools library)
 - [ ] Grief wave
 - [ ] Pre-event social warm-up
@@ -82,7 +82,7 @@ Legend: `[x]` shipped · `[~]` in progress · `[ ]` not started
 - [ ] Chronotype presets
 - [ ] Drag-and-drop dashboard
 - [ ] Theme scheduler
-- [ ] Personal mantra
+- [x] Personal mantra (editable and saved locally on the home hero)
 - [ ] Custom check-in questions
 - [ ] Sensory profile
 - [ ] Notification hours

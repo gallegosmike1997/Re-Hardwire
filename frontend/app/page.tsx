@@ -6,6 +6,7 @@ import { MoodCheckInWidget } from '@/components/dashboard/MoodCheckInWidget';
 import { QuickWinWidget } from '@/components/dashboard/QuickWinWidget';
 import { HabitWidget } from '@/components/dashboard/HabitWidget';
 import { EmblemShelf } from '@/components/dashboard/EmblemShelf';
+import { PersonalMantra } from '@/components/dashboard/PersonalMantra';
 
 const quickTools = [
   { title: 'Come back to right now', detail: 'Reconnect with the room around you', href: '/tools#grounding', kind: 'SETTLE', time: '2 min', icon: 'activity' },
@@ -36,6 +37,7 @@ export default function HomePage() {
           <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">
             Find a steady next step, explore a guided practice, or put what’s on your mind into words. Start wherever you are.
           </p>
+          <PersonalMantra />
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/now" className="hw-focus inline-flex min-h-12 items-center gap-2 rounded-xl bg-signal-500 px-4 py-3 text-sm font-semibold text-void shadow-glow transition-[transform,background-color,box-shadow] hover:bg-signal-400 active:scale-[0.98]">
               Help me right now <Icon name="chevron" size={16} />
@@ -94,7 +96,7 @@ export default function HomePage() {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card title="A practice library, ready when you are" subtitle="Short guided exercises, guided paths that chain them, and step-by-step frameworks, at your own pace.">
-          <p className="text-xs leading-relaxed text-slate-500">Grounding, breathing, and movement for the moment; helpful thinking and worry tools for the loop in your head; sleep wind-downs, day-balance, and reaching-out plans for what comes next. Twenty-seven practices, each linked to its public source, plus guided paths that suggest a helpful order when one practice is not enough.</p>
+          <p className="text-xs leading-relaxed text-slate-500">Grounding, breathing, and movement for the moment; helpful thinking and worry tools for the loop in your head; sleep wind-downs, day-balance, and reaching-out plans for what comes next. Thirty-four practices, each linked to its public source, plus guided paths that suggest a helpful order when one practice is not enough.</p>
           <Link href="/tools" className="hw-focus mt-4 inline-flex min-h-10 items-center rounded-xl border border-edgesoft px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-signal-500/40 hover:text-signal-300">Explore the library</Link>
         </Card>
         <Card title="Your space, on your device" subtitle="Use the guided library without an account or subscription.">

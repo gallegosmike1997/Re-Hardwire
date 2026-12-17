@@ -4,7 +4,7 @@ import { useEffect, useMemo } from 'react';
 
 import { Card, Icon } from '@/components/ui';
 import { collectEmblemStats, evaluateEmblems, TIER_COLORS, type EmblemEvaluation } from '@/lib/emblems';
-import { useHabitStore } from '@/state/useHabitStore';
+import { selectNonPrivateHabits, useHabitStore } from '@/state/useHabitStore';
 import { useRelationshipStore } from '@/state/useRelationshipStore';
 import { useSuccessStore } from '@/state/useSuccessStore';
 
@@ -91,7 +91,7 @@ export function EmblemShelf() {
   const evaluations = useMemo(() => {
     if (!isHydrated || !isWinsHydrated || !isRelationshipsHydrated) return null;
     const stats = collectEmblemStats({
-      habitCompletions: habits.flatMap((habit) => habit.completions),
+      habitCompletions: selectNonPrivateHabits(habits).flatMap((habit) => habit.completions),
       freezeCount: freezeDays.length,
       blockCount: blocks.length,
       winCount: wins.length,

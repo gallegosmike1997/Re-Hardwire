@@ -5,7 +5,7 @@ import Link from 'next/link';
 
 import { Badge, Card, Icon } from '@/components/ui';
 import { buildDaySchedule, findNextUp, formatTime12, habitStreak, hhmmToMinutes, occursOnDay, todayKey, weekdayOf } from '@/lib/habitSchedule';
-import { useHabitStore } from '@/state/useHabitStore';
+import { selectNonPrivateHabits, useHabitStore } from '@/state/useHabitStore';
 
 /**
  * Dashboard surface for the habit builder: today's due habits with quick
@@ -27,22 +27,23 @@ export function HabitWidget() {
   }, [hydrate]);
 
   const today = todayKey();
+  const visibleHabits = useMemo(() => selectNonPrivateHabits(habits), [habits]);
   const due = useMemo(
-    () => habits.filter((habit) => !habit.archived && occursOnDay(habit.days, weekdayOf(new Date()))),
-    [habits],
+    () => visibleHabits.filter((habit) => !habit.archived && occursOnDay(habit.days, weekdayOf(new Date()))),
+    [visibleHabits],
   );
   const doneCount = due.filter((habit) => habit.completions.includes(today)).length;
   const allCompletions = useMemo(
-    () => habits.flatMap((habit) => habit.completions),
-    [habits],
+    () => visibleHabits.flatMap((habit) => habit.completions),
+    [visibleHabits],
   );
   const streak = useMemo(() => habitStreak(allCompletions, freezeDays), [allCompletions, freezeDays]);
   const frozenToday = freezeDays.includes(today);
   const nextUp = useMemo(() => {
     const now = new Date();
-    const items = buildDaySchedule(habits, blocks, now);
+    const items = buildDaySchedule(visibleHabits, blocks, now);
     return findNextUp(items, now.getHours() * 60 + now.getMinutes());
-  }, [habits, blocks]);
+  }, [visibleHabits, blocks]);
 
   return (
     <Card

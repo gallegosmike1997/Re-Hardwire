@@ -529,6 +529,39 @@ const SKILLS: Skill[] = [
     ],
     careNote: 'Skip ice-cold water if you have a heart condition or if intense cold has triggered panic before. This is an interrupt, not a treatment.',
   },
+  {
+    id: 'rain-practice',
+    title: 'RAIN practice',
+    group: 'Settle',
+    time: '5 minutes',
+    description: 'Meet a difficult moment with noticing, room to feel, gentle curiosity, and care.',
+    source: 'Tara Brach · RAIN practice',
+    sourceUrl: 'https://www.tarabrach.com/rain/',
+    steps: [
+      'Recognize what is here. Name the feeling or experience in a few words, without needing to explain it.',
+      'Allow it to be present for this moment. You do not have to like it, solve it, or make it go away.',
+      'Investigate gently: what do you notice in your body, and what might you need right now? Stay with only what feels manageable.',
+      'Nurture yourself with a supportive phrase or small action, such as “I can take this one step at a time.”',
+      'Look around and reconnect with the room. Choose what would feel supportive next, including stopping here.',
+    ],
+    careNote: 'You do not need to revisit traumatic details. Skip the investigation or stop if this increases distress; open your eyes and use a grounding practice instead.',
+  },
+  {
+    id: 'morning-light-anchor',
+    title: 'Morning light anchor',
+    group: 'Act',
+    time: '5 minutes',
+    description: 'Pair ordinary daylight with easy movement as a gentle, repeatable start-of-day cue.',
+    source: 'NIGMS · Circadian rhythms',
+    sourceUrl: 'https://www.nigms.nih.gov/education/fact-sheets/Pages/circadian-rhythms.aspx',
+    steps: [
+      'Choose a regular time after waking that feels realistic. Treat it as a gentle cue, not a strict target.',
+      'If it is safe and comfortable, spend a few minutes outside in ordinary daylight. Never look directly at the sun; a bright window is another option.',
+      'Pair the light with movement that works for you: a short walk, a stretch, or simply standing comfortably.',
+      'Repeat the small sequence when you can. If daylight or movement is not accessible today, choose another comfortable morning cue.',
+    ],
+    careNote: 'This is a routine idea, not bright-light therapy or treatment. Adapt it for your safety, mobility, and weather; ask a clinician before using prescribed light-therapy equipment.',
+  },
 ];
 
 const GROUPS = ['All tools', 'Saved for later', 'Settle', 'Think', 'Act', 'Connect', 'Sensory', 'Cognitive'] as const;

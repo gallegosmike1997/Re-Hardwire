@@ -2,7 +2,7 @@
 
 ## Current status
 
-The guided practices are brief adaptations of publicly available U.S. Department of Veterans Affairs self-help materials. Each practice links to its source. Re-Hardwire has not yet had these adaptations independently reviewed by a licensed behavioral-health clinician; do not describe the library as clinically validated, endorsed, or nationally approved.
+The guided practices are brief adaptations of publicly available self-help materials, primarily from the U.S. Department of Veterans Affairs. Each practice links to its source. Re-Hardwire has not yet had these adaptations independently reviewed by a licensed behavioral-health clinician; do not describe the library as clinically validated, endorsed, or nationally approved.
 
 ## Source register
 
@@ -34,6 +34,8 @@ The guided practices are brief adaptations of publicly available U.S. Department
 | Leaves on a stream (thought defusion) | [VA National Center for PTSD: Mindfulness Coach app](https://www.ptsd.va.gov/appvid/mobile/mindfulcoach_app.asp) — checked 2026-12-17 |
 | Cold water reset | [VA: Self-care after a disaster](https://www.ptsd.va.gov/disaster_events/for_everyone/selfcare_after_disaster.asp) — checked 2026-12-17 |
 | Cognitive reframing worksheet (interactive) | [VA SPR: Helpful Thinking Worksheet](https://www.ptsd.va.gov/professional/treat/type/spr/docs/SPR20_HelpfulThink_Worksheet.pdf) — checked 2026-12-17 |
+| RAIN practice | [Tara Brach: RAIN resources](https://www.tarabrach.com/rain/) — checked 2026-12-17 |
+| Morning light anchor | [NIGMS: Circadian rhythms](https://www.nigms.nih.gov/education/fact-sheets/Pages/circadian-rhythms.aspx) — checked 2026-12-17 |
 | Guided paths (suggested orderings of registered practices; no new content) | — |
 
 The source register documents inspiration and provenance. It does not imply that VA, NIMH, or any other organization reviewed, approved, or endorses Re-Hardwire.

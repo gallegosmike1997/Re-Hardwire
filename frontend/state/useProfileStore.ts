@@ -36,6 +36,7 @@ export interface UiPreferences {
   sidebarCollapsed: boolean;
   stickyNotesEnabled: boolean;
   noteColor: 'yellow' | 'blue' | 'green' | 'pink' | 'orange';
+  personalMantra: string;
   themeAccent: 'signal' | 'emerald' | 'sky' | 'purple' | 'orange';
   buttonGlow: 'soft' | 'medium' | 'strong';
   subjectId: string;
@@ -51,6 +52,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   sidebarCollapsed: false,
   stickyNotesEnabled: false,
   noteColor: 'yellow',
+  personalMantra: '',
   themeAccent: 'signal',
   buttonGlow: 'soft',
   subjectId: 'default',

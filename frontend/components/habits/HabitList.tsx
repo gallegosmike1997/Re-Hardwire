@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 
-import { Badge, Button, Card, Icon, Input, Textarea } from '@/components/ui';
+import { Badge, Button, Card, Icon, Input, Textarea, Toggle } from '@/components/ui';
 import { dayListLabel } from '@/lib/habitCoach';
 import { HABIT_PACKS, type HabitTemplate } from '@/lib/habitPacks';
 import { formatTime12, todayKey } from '@/lib/habitSchedule';
@@ -25,9 +25,10 @@ interface FormState {
   time: string;
   days: Weekday[];
   intent: string;
+  isPrivate: boolean;
 }
 
-const EMPTY_FORM: FormState = { id: null, name: '', cue: '', time: '', days: [], intent: '' };
+const EMPTY_FORM: FormState = { id: null, name: '', cue: '', time: '', days: [], intent: '', isPrivate: false };
 
 /** One starter pack row: what it is, and a one-tap import. */
 function StarterPackRow({ pack, onAdd }: { pack: (typeof HABIT_PACKS)[number]; onAdd: (templates: HabitTemplate[]) => void }) {
@@ -125,6 +126,7 @@ export function HabitList({ onPlanReplacement }: { onPlanReplacement: (habit: Ha
       time: habit.time,
       days: habit.days,
       intent: habit.intent,
+      isPrivate: Boolean(habit.isPrivate),
     });
     setFormError('');
     setFormOpen(true);
@@ -151,6 +153,7 @@ export function HabitList({ onPlanReplacement }: { onPlanReplacement: (habit: Ha
       time: form.time,
       days: form.days,
       intent: form.intent.trim(),
+      isPrivate: form.isPrivate,
     };
     if (form.id) updateHabit(form.id, payload);
     else addHabit(payload);
@@ -267,6 +270,14 @@ export function HabitList({ onPlanReplacement }: { onPlanReplacement: (habit: Ha
               rows={2}
             />
           </label>
+          <div className="sm:col-span-2">
+            <Toggle
+              checked={form.isPrivate}
+              onChange={(isPrivate) => setForm((current) => ({ ...current, isPrivate }))}
+              label="Keep this habit private"
+              description="Hide it from the home widget and its progress summary. It remains visible in your habit list and schedule."
+            />
+          </div>
           {formError && <p role="alert" className="text-xs text-alarm sm:col-span-2">{formError}</p>}
           <div className="flex gap-2 sm:col-span-2">
             <Button type="submit" variant="primary" size="sm">{form.id ? 'Save changes' : 'Add habit'}</Button>
@@ -312,6 +323,7 @@ export function HabitList({ onPlanReplacement }: { onPlanReplacement: (habit: Ha
                     <p className={['text-sm font-medium', doneToday ? 'text-slate-500 line-through' : 'text-slate-100'].join(' ')}>
                       {habit.name}
                     </p>
+                    {habit.isPrivate && <Badge tone="neutral">Private</Badge>}
                     {habit.time && (
                       <Badge tone="neutral">
                         <Icon name="clock" size={11} className="mr-1 inline" />

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "packVersion": "1.1.0",
+  "packVersion": "1.2.0",
   "reviewStatus": "independent_review_pending",
   "clinicalReviewSharing": "disabled",
   "practices": [
@@ -11,20 +11,32 @@
     { "id": "small-activity", "category": "act", "source": "VA Skills for Psychological Recovery · positive activities" },
     { "id": "connection", "category": "connect", "source": "VA Skills for Psychological Recovery · reaching out" },
     { "id": "mindful-noting", "category": "settle", "source": "VA Mindfulness Coach app" },
+    { "id": "kind-self-talk", "category": "think", "source": "VA National Center for PTSD · helpful thinking" },
     { "id": "fidget-grounding", "category": "sensory", "source": "VA PTSD Coach Online · be in the moment" },
     { "id": "fidget-focus", "category": "sensory", "source": "VA PTSD Coach Online · be in the moment" },
+    { "id": "five-senses", "category": "sensory", "source": "VA PTSD Coach Online · be in the moment" },
     { "id": "cognitive-challenge", "category": "cognitive", "source": "VA SPR helpful thinking worksheet" },
     { "id": "thought-record", "category": "cognitive", "source": "VA MIRECC · cognitive behavioral therapy strategies" },
     { "id": "behavior-activation", "category": "act", "source": "VA Skills for Psychological Recovery · positive activities" },
     { "id": "paced-breathing", "category": "settle", "source": "VA PTSD Coach Online · relax through breathing" },
     { "id": "longer-exhale", "category": "settle", "source": "VA National Center for PTSD · physical strategies" },
     { "id": "muscle-release", "category": "sensory", "source": "VA Whole Health · progressive muscle relaxation" },
+    { "id": "body-scan", "category": "settle", "source": "VA Whole Health · body scan" },
     { "id": "stress-signals", "category": "think", "source": "NIMH · I'm So Stressed Out" },
     { "id": "move-a-minute", "category": "act", "source": "VA National Center for PTSD · physical strategies" },
+    { "id": "mindful-walk", "category": "settle", "source": "VA Mindfulness Coach app" },
     { "id": "plan-enjoyable", "category": "act", "source": "VA PTSD Coach Online · plan something enjoyable" },
+    { "id": "gratitude-three", "category": "act", "source": "VA Whole Health · creating a gratitude practice" },
     { "id": "worry-window", "category": "cognitive", "source": "VA MIRECC · STOP WORRY self-help workbook" },
     { "id": "balanced-day", "category": "act", "source": "VA Skills for Psychological Recovery · positive activities" },
     { "id": "reach-out-plan", "category": "connect", "source": "VA Skills for Psychological Recovery · reaching out" },
-    { "id": "sleep-wind-down", "category": "settle", "source": "VA CBT-i Coach app" }
+    { "id": "sleep-wind-down", "category": "settle", "source": "VA CBT-i Coach app" },
+    { "id": "task-thaw", "category": "act", "source": "VA Skills for Psychological Recovery · positive activities" },
+    { "id": "self-compassion-break", "category": "think", "source": "VA Mindfulness Coach app" },
+    { "id": "digital-sunset", "category": "settle", "source": "VA CBT-i Coach app" },
+    { "id": "leaves-on-a-stream", "category": "think", "source": "VA Mindfulness Coach app" },
+    { "id": "cold-water-reset", "category": "sensory", "source": "VA National Center for PTSD · grounding" },
+    { "id": "rain-practice", "category": "settle", "source": "Tara Brach · RAIN practice" },
+    { "id": "morning-light-anchor", "category": "act", "source": "NIGMS · Circadian rhythms" }
   ]
 }
