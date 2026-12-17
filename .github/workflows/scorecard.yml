@@ -5,7 +5,6 @@ name: OpenSSF Scorecard
 # (pinned dependencies, token permissions, SAST, ...) links to its
 # remediation guidance.
 on:
-  branch_protection_rule:
   schedule:
     - cron: '20 6 * * 3'  # Wednesdays 06:20 UTC
   push:
