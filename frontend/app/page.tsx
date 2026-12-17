@@ -15,6 +15,7 @@ export default function HomePage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-10 p-1 sm:p-2">
       <section className="relative isolate overflow-hidden rounded-[1.75rem] border border-signal-400/15 bg-gradient-to-br from-signal-500/10 via-panel/80 to-pulse-500/10 p-5 shadow-[0_24px_80px_-54px_rgba(34,211,238,0.4)] sm:p-8 lg:p-10">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-grid bg-[size:36px_36px] [mask-image:radial-gradient(75%_85%_at_30%_20%,rgba(5,7,10,0.55),transparent_72%)]" />
         <div className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full bg-signal-400/[0.08] blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -right-8 top-1/2 hidden h-64 w-64 -translate-y-1/2 items-center justify-center lg:flex">
           <div className="absolute h-64 w-64 rounded-full border border-signal-400/10" />
@@ -28,7 +29,7 @@ export default function HomePage() {
             A moment for you
           </div>
           <h1 className="text-balance text-3xl font-semibold leading-[1.12] tracking-tight text-slate-100 sm:text-5xl">
-            You don’t have to figure it all out right now.
+            You don’t have to figure it all out <span className="hw-gradient-text">right now.</span>
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">
             Find a steady next step, explore a guided practice, or put what’s on your mind into words. Start wherever you are.
@@ -88,8 +89,8 @@ export default function HomePage() {
       <QuickWinWidget />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Card title="A practice library, ready when you are" subtitle="Short guided exercises and step-by-step frameworks, at your own pace.">
-          <p className="text-xs leading-relaxed text-slate-500">Grounding, breathing, and movement for the moment; helpful thinking and worry tools for the loop in your head; sleep wind-downs, day-balance, and reaching-out plans for what comes next. Twenty-two practices, each linked to its public source.</p>
+        <Card title="A practice library, ready when you are" subtitle="Short guided exercises, guided paths that chain them, and step-by-step frameworks, at your own pace.">
+          <p className="text-xs leading-relaxed text-slate-500">Grounding, breathing, and movement for the moment; helpful thinking and worry tools for the loop in your head; sleep wind-downs, day-balance, and reaching-out plans for what comes next. Twenty-seven practices, each linked to its public source, plus guided paths that suggest a helpful order when one practice is not enough.</p>
           <Link href="/tools" className="hw-focus mt-4 inline-flex min-h-10 items-center rounded-xl border border-edgesoft px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-signal-500/40 hover:text-signal-300">Explore the library</Link>
         </Card>
         <Card title="Your space, on your device" subtitle="Use the guided library without an account or subscription.">

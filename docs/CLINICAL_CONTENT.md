@@ -21,9 +21,14 @@ The guided practices are brief adaptations of publicly available U.S. Department
 | Sleep wind-down routine | [VA National Center for PTSD: CBT-i Coach app](https://www.ptsd.va.gov/appvid/mobile/cbticoach_app_public.asp) — checked 2026-12-13 |
 | Day-balance and reaching-out plans | [VA: Skills for Psychological Recovery](https://www.ptsd.va.gov/disaster_events/for_providers/skills_psych_recovery.asp) — checked 2026-12-13 |
 | Mindful noting | [VA National Center for PTSD: Mindfulness Coach app](https://www.ptsd.va.gov/appvid/mobile/mindfulcoach_app.asp) — checked 2026-12-13 |
-| Sensory grounding; focus fidget | [VA PTSD Coach Online: Be in the moment](https://www.ptsd.va.gov/apps/ptsdcoachonline/tools/be-in-the-moment/pages/page-1.html) — checked 2026-12-13 |
+| Sensory grounding; focus fidget; five-senses sweep | [VA PTSD Coach Online: Be in the moment](https://www.ptsd.va.gov/apps/ptsdcoachonline/tools/be-in-the-moment/pages/page-1.html) — checked 2026-12-16 |
 | Cognitive challenge | [VA SPR: Helpful Thinking Worksheet](https://www.ptsd.va.gov/professional/treat/type/spr/docs/SPR20_HelpfulThink_Worksheet.pdf) — checked 2026-12-13 |
 | Thought record | [VA MIRECC VISN 5: Cognitive Behavioral Therapy Strategies](https://www.mirecc.va.gov/visn5/EBT/CBT-D/Cognitive_Behavioral_Therapy_Strategies.pdf) — checked 2026-12-13 |
+| Body scan | [VA Whole Health: Body Scan handout](https://www.va.gov/WHOLEHEALTH/Veteran-Handouts/docs/MindAwarePract-508Final-9-4-2018.pdf) — checked 2026-12-16 |
+| Gratitude (catch three good things) | [VA Whole Health Library: Creating a Gratitude Practice](https://www.va.gov/WHOLEHEALTHLIBRARY/tools/creating-gratitude-practice.asp) — checked 2026-12-16 |
+| Mindful walk (noticing walk) | [VA National Center for PTSD: Mindfulness Coach app](https://www.ptsd.va.gov/appvid/mobile/mindfulcoach_app.asp) — checked 2026-12-16 |
+| Kind self-talk | [VA: Helpful thinking](https://www.ptsd.va.gov/disaster_events/for_everyone/helpful_thinking.asp) — checked 2026-12-16 |
+| Guided paths (suggested orderings of registered practices; no new content) | — |
 
 The source register documents inspiration and provenance. It does not imply that VA, NIMH, or any other organization reviewed, approved, or endorses Re-Hardwire.
 

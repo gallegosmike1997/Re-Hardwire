@@ -36,6 +36,15 @@ module.exports = {
           500: '#8b5cf6',
           600: '#7c3aed',
         },
+        // Extended accents for the practice library's group coding
+        flux: {
+          300: '#7dd3fc',
+          400: '#38bdf8',
+        },
+        ember: {
+          300: '#fda4af',
+          400: '#fb7185',
+        },
         // Semantic states
         win: '#34d399',
         warmth: '#fbbf24',
@@ -49,6 +58,8 @@ module.exports = {
         panel: '0 1px 0 0 rgba(255,255,255,0.03) inset, 0 12px 32px -12px rgba(0,0,0,0.9)',
         glow: '0 0 0 1px rgba(34,211,238,0.35), 0 0 24px -4px rgba(34,211,238,0.35)',
         'glow-pulse': '0 0 0 1px rgba(167,139,250,0.35), 0 0 24px -4px rgba(167,139,250,0.35)',
+        'glow-soft': '0 0 24px -10px rgba(34,211,238,0.45), 0 0 0 1px rgba(34,211,238,0.16)',
+        'glow-card': '0 16px 34px -24px rgba(0,0,0,0.95), 0 0 28px -12px rgba(34,211,238,0.35), inset 0 1px 0 rgba(255,255,255,0.055)',
       },
       backgroundImage: {
         grid: 'linear-gradient(to right, rgba(30,41,55,0.55) 1px, transparent 1px), linear-gradient(to bottom, rgba(30,41,55,0.55) 1px, transparent 1px)',
@@ -76,12 +87,27 @@ module.exports = {
           '0%': { transform: 'translateX(-100%)' },
           '100%': { transform: 'translateX(100%)' },
         },
+        breathe: {
+          '0%, 100%': { transform: 'scale(1)', opacity: '0.85' },
+          '50%': { transform: 'scale(1.07)', opacity: '1' },
+        },
+        'orb-ring': {
+          '0%, 100%': { transform: 'scale(0.92)', opacity: '0.5' },
+          '50%': { transform: 'scale(1.08)', opacity: '0.16' },
+        },
+        float: {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-6px)' },
+        },
       },
       animation: {
         'fade-up': 'fade-up 240ms ease-out both',
         'pulse-ring': 'pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         blink: 'blink 1.4s ease-in-out infinite',
         sweep: 'sweep 1.6s ease-in-out infinite',
+        breathe: 'breathe 7s ease-in-out infinite',
+        'orb-ring': 'orb-ring 7s ease-in-out infinite',
+        float: 'float 7s ease-in-out infinite',
       },
     },
   },

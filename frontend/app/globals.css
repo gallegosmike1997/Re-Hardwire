@@ -42,7 +42,8 @@
 
 @layer components {
   .hw-panel {
-    @apply rounded-2xl border border-white/[0.07] bg-panel/80 shadow-panel backdrop-blur;
+    @apply rounded-2xl border border-white/[0.07] bg-panel/80 shadow-panel backdrop-blur-md;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0) 38%);
     transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
   }
 
@@ -52,9 +53,19 @@
     transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
   }
 
+  /* Faint top-edge sheen: reads as glass without adding noise. */
+  .hw-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 38%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0));
+    pointer-events: none;
+  }
+
   .hw-card:hover {
-    border-color: rgba(34, 211, 238, 0.28);
-    box-shadow: 0 16px 34px -24px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+    border-color: rgba(34, 211, 238, 0.3);
+    box-shadow: 0 16px 34px -24px rgba(0, 0, 0, 0.95), 0 0 26px -12px rgba(34, 211, 238, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.055);
     transform: translateY(-2px);
   }
 
@@ -93,6 +104,40 @@
   .text-balance {
     text-wrap: balance;
   }
+
+  /* Animated headline accent: cyan -> violet drift, calm enough to sit behind
+     text while still moving. Disabled with motion preferences automatically. */
+  .hw-gradient-text {
+    background-image: linear-gradient(92deg, #67e4f9 0%, #a78bfa 52%, #67e4f9 100%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: aurora-shift 11s ease-in-out infinite;
+  }
+
+  /* Decorative breathing orb: a soft core with two slow rings. Purely visual;
+     hidden in quiet sensory mode, frozen by the motion kill switches. */
+  .hw-orb {
+    @apply relative inline-flex items-center justify-center;
+  }
+
+  .hw-orb-core {
+    @apply relative flex items-center justify-center rounded-full;
+    background: radial-gradient(circle at 38% 32%, rgba(103, 228, 249, 0.32) 0%, rgba(34, 211, 238, 0.12) 46%, rgba(11, 16, 23, 0) 74%);
+    box-shadow: 0 0 46px -10px rgba(34, 211, 238, 0.5), inset 0 0 26px -8px rgba(34, 211, 238, 0.45);
+    animation: breathe 7s ease-in-out infinite;
+  }
+
+  .hw-orb-ring {
+    @apply absolute rounded-full border border-signal-400/20;
+    animation: orb-ring 7s ease-in-out infinite;
+  }
+}
+
+@keyframes aurora-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
 }
 
 /* Optional atmosphere: slow color drift adds depth without drawing focus. */
@@ -185,6 +230,19 @@ html[data-theme='light'] .hw-card {
 html[data-theme='light'] .hw-card:hover {
   border-color: rgba(13, 148, 136, 0.38);
   box-shadow: 0 16px 30px -20px rgba(15, 23, 42, 0.28);
+}
+
+html[data-theme='light'] .hw-gradient-text {
+  background-image: linear-gradient(92deg, #0e7490 0%, #6d28d9 52%, #0e7490 100%);
+}
+
+html[data-theme='light'] .hw-orb-core {
+  background: radial-gradient(circle at 38% 32%, rgba(13, 148, 136, 0.3) 0%, rgba(13, 148, 136, 0.1) 46%, rgba(255, 255, 255, 0) 74%);
+  box-shadow: 0 0 42px -12px rgba(13, 148, 136, 0.45), inset 0 0 24px -8px rgba(13, 148, 136, 0.4);
+}
+
+html[data-theme='light'] .hw-orb-ring {
+  border-color: rgba(13, 148, 136, 0.3);
 }
 
 html[data-theme='light'] .hw-label {
@@ -354,6 +412,22 @@ html.quiet-mode .animate-fade-up,
 html.quiet-mode [class*='shadow-glow'] {
   animation: none !important;
   box-shadow: none !important;
+}
+
+html.quiet-mode .hw-orb {
+  display: none !important;
+}
+
+html.quiet-mode .hw-gradient-text {
+  animation: none !important;
+  background-image: none !important;
+  background-clip: border-box;
+  -webkit-background-clip: border-box;
+  color: inherit;
+}
+
+html.quiet-mode .hw-card::before {
+  display: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

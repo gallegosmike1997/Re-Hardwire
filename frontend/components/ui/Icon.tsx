@@ -28,7 +28,10 @@ export type IconName =
   | 'activity'
   | 'menu'
   | 'note'
-  | 'close';
+  | 'close'
+  | 'route'
+  | 'moon'
+  | 'sparkle';
 
 const PATHS: Record<IconName, string> = {
   home: 'M3 10.5 12 3l9 7.5M5.5 9.5V20h13V9.5',
@@ -53,6 +56,9 @@ const PATHS: Record<IconName, string> = {
   menu: 'M4 7h16M4 12h16M4 17h16',
   note: 'M6 3h12a1 1 0 0 1 1 1v9l-6 6H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM13 21v-4a2 2 0 0 1 2-2h4M8 8h8M8 12h5',
   close: 'm6 6 12 12M18 6 6 18',
+  route: 'M5 21V4m0 1h10.5l3.5 4-3.5 4H5M5 9h5',
+  moon: 'M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z',
+  sparkle: 'M12 3.5 13.7 9l5.3 1.5-5.3 1.5L12 17.5 10.3 12 5 10.5 10.3 9 12 3.5ZM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z',
 };
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
