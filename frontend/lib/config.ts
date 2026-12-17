@@ -106,6 +106,9 @@ export const config = {
     practiceKey: 're-hardwire-practice-feedback',
     stickyNotesKey: 're-hardwire-sticky-notes',
     habitKey: 're-hardwire-habits',
+    moodHistoryKey: 're-hardwire-mood-history',
+    reflectionKey: 're-hardwire-weekly-reflections',
+    healthDataKey: 're-hardwire-health-summary',
   },
 } as const;
 

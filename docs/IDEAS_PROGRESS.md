@@ -10,14 +10,14 @@ Legend: `[x]` shipped · `[~]` in progress · `[ ]` not started
 
 - [x] Dashboard habits widget (shipped with the habit builder work, before the backlog existed)
 - [x] Habit pack templates (`/habits`, lib/habitPacks + import panel)
-- [ ] Habit chaining
+- [x] Habit chaining (anchor links with cycle prevention and cleanup on habit deletion)
 - [x] Streak freeze days (habit store + dashboard widget + habit list)
 - [x] Shareable profile ID card (`/share`, canvas PNG download)
 - [x] Profile QR code (`/share`, QR encodes the summary text itself)
 - [x] Tiered emblem/token rewards (dashboard EmblemShelf; digital-only, artwork pending)
-- [ ] Weekly reflection
-- [ ] Encrypted export/import
-- [ ] Wearable integration
+- [x] Weekly reflection (seven-day local mood/habit summary; private habits excluded)
+- [x] Encrypted export/import (v3 full active-profile backup; v1/v2 restore remains supported)
+- [x] Wearable integration (user-initiated, read-only HealthKit/Health Connect steps, sleep, and HRV)
 - [ ] Mood-heatmap calendar
 - [ ] Crisis plan quick widget
 - [ ] Body-double focus timer
@@ -33,13 +33,13 @@ Legend: `[x]` shipped · `[~]` in progress · `[ ]` not started
 
 ## docs/IDEAS_GUIDED_PRACTICES.md
 
-- [ ] Urge surfing
+- [x] Urge surfing (guided timer with safety guidance and clinical sources)
 - [x] Self-compassion break (tools library)
 - [x] Cognitive defusion: leaves on a stream (tools library)
 - [x] RAIN practice (`/tools`, with source and optional stop guidance)
-- [ ] Progressive muscle relaxation
-- [ ] Worry postponement
-- [ ] Opposite action coach
+- [x] Progressive muscle relaxation (`/tools`, muscle-release)
+- [x] Worry postponement (`/tools`, worry-window)
+- [x] Opposite action coach (`/tools`, safety-gated suggestions and clinical sources)
 - [x] 2-minute task thaw (tools library)
 - [x] Digital sunset (tools library)
 - [x] Morning light anchor (`/tools`, with source and safety alternatives)

@@ -7,6 +7,8 @@ import { CbtReframingWorksheet } from '@/components/cbt/CbtReframingWorksheet';
 import { usePracticeStore } from '@/state/usePracticeStore';
 import { useProfileStore } from '@/state/useProfileStore';
 import { useStickyNotesStore } from '@/state/useStickyNotesStore';
+import { UrgeSurfingTimer } from '@/components/tools/UrgeSurfingTimer';
+import { OppositeActionCoach } from '@/components/tools/OppositeActionCoach';
 
 type Skill = {
   id: string;
@@ -406,6 +408,41 @@ const SKILLS: Skill[] = [
     careNote: 'Postponing worry takes practice and rarely works perfectly. A worry that keeps returning deserves attention in the window, or a conversation with someone you trust.',
   },
   {
+    id: 'urge-surfing',
+    title: 'Ride out an urge',
+    group: 'Settle',
+    time: '1–5 minutes',
+    description: 'Notice an urge as a changing experience, without needing to obey it or force it away.',
+    source: 'Dartmouth Health · Urge Surfing',
+    sourceUrl: 'https://www.dartmouth-hitchcock.org/sites/default/files/2021-03/urge-surfing.pdf',
+    steps: [
+      'Check safety first. If this urge involves immediate danger, self-harm, overdose risk, or possible withdrawal, stop here and seek timely human or medical support.',
+      'Choose an urge that feels safe to observe right now. You can skip rating it or stop at any point.',
+      'Start the optional timer, or simply pause for a few comfortable breaths. Keep your eyes open if that feels steadier.',
+      'Notice what is happening in the body in plain terms: perhaps pressure, warmth, movement, or a thought. You do not need to act on it or make it disappear.',
+      'Watch for any change in intensity or shape. An urge can rise, ease, or return; there is no required outcome.',
+      'When you are ready, look around and decide what would support your safety and values next. That might be creating distance from a cue, contacting someone, or ending the exercise.',
+    ],
+    careNote: 'This is a brief self-help exercise, not treatment for substance use or withdrawal. Do not use it instead of emergency help, prescribed care, or a safety plan.',
+  },
+  {
+    id: 'opposite-action-coach',
+    title: 'Choose an opposite action',
+    group: 'Act',
+    time: '4 minutes',
+    description: 'Check the facts and choose a small, safe action when an emotion’s urge does not fit the situation or your goals.',
+    source: 'DBT Tools · Opposite Action Skill',
+    sourceUrl: 'https://dbt.tools/emotional_regulation/opposite-action.php',
+    steps: [
+      'Name the emotion and the action it is urging you toward. Keep it brief; you do not have to write a detailed story.',
+      'Check the facts: does the emotion fit what is happening, and would following the urge protect your safety and values?',
+      'If the emotion fits the facts, respond to the situation and keep any needed boundary. Opposite action is not a rule to ignore danger.',
+      'If the emotion does not fit, choose one small action in the opposite direction that still feels safe and respectful of your limits.',
+      'Try the action gently and notice what happens. You can pause, change course, or ask a trusted person for support.',
+    ],
+    careNote: 'Do not use this exercise to approach a real threat, dismiss harm, force contact, or override a boundary. If you are unsure, pause and seek support.',
+  },
+  {
     id: 'balanced-day',
     title: 'Balance tomorrow’s load',
     group: 'Act',
@@ -724,7 +761,7 @@ export default function ToolsPage() {
           No account or connection needed for these tools
         </div>
         <p className="max-w-2xl text-xs leading-relaxed text-slate-500">
-          Practice pack 1.2.0. These practices link to public self-help sources, mainly from the U.S. Department of Veterans Affairs and the National Institute of Mental Health. Re-Hardwire adaptations have not yet received independent clinical review, and these organizations do not endorse this app. Practice saves and feedback stay on this device.
+          Practice pack 1.3.0. These practices link to public self-help sources, mainly from the U.S. Department of Veterans Affairs and the National Institute of Mental Health. Re-Hardwire adaptations have not yet received independent clinical review, and these organizations do not endorse this app. Practice saves and feedback stay on this device.
         </p>
       </header>
 
@@ -903,6 +940,8 @@ export default function ToolsPage() {
                   </div>
                 </div>
                 {active.careNote && <p className="mt-4 max-w-2xl text-xs leading-relaxed text-slate-500">{active.careNote}</p>}
+                {active.id === 'urge-surfing' && step >= 2 && <UrgeSurfingTimer />}
+                {active.id === 'opposite-action-coach' && <OppositeActionCoach />}
                 <div className="mt-7 flex flex-wrap gap-2">
                   {step > 0 && <button type="button" onClick={() => setStep((current) => current - 1)} className="hw-focus rounded-lg border border-edgesoft px-4 py-2.5 text-sm text-slate-300 hover:bg-panelsoft">Back</button>}
                   <button type="button" onClick={next} className="hw-focus inline-flex items-center gap-2 rounded-lg bg-signal-500 px-4 py-2.5 text-sm font-semibold text-void transition-colors hover:bg-signal-400">

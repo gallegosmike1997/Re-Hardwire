@@ -36,6 +36,8 @@ The guided practices are brief adaptations of publicly available self-help mater
 | Cognitive reframing worksheet (interactive) | [VA SPR: Helpful Thinking Worksheet](https://www.ptsd.va.gov/professional/treat/type/spr/docs/SPR20_HelpfulThink_Worksheet.pdf) — checked 2026-12-17 |
 | RAIN practice | [Tara Brach: RAIN resources](https://www.tarabrach.com/rain/) — checked 2026-12-17 |
 | Morning light anchor | [NIGMS: Circadian rhythms](https://www.nigms.nih.gov/education/fact-sheets/Pages/circadian-rhythms.aspx) — checked 2026-12-17 |
+| Urge surfing | [Dartmouth Health: Urge Surfing handout](https://www.dartmouth-hitchcock.org/sites/default/files/2021-03/urge-surfing.pdf) and [CCI WA: Emotion Surfing](https://www.cci.health.wa.gov.au/~/media/CCI/Mental-Health-Professionals/Distress-Intolerance/Information-Sheets/1-Emotion-Surfing.pdf) — checked 2026-12-17 |
+| Opposite action | [DBT Tools: Opposite Action Skill](https://dbt.tools/emotional_regulation/opposite-action.php) — checked 2026-12-17 |
 | Guided paths (suggested orderings of registered practices; no new content) | — |
 
 The source register documents inspiration and provenance. It does not imply that VA, NIMH, or any other organization reviewed, approved, or endorses Re-Hardwire.

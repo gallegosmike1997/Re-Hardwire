@@ -1,6 +1,11 @@
 /** Client-side encrypted backup and restoration for the active local profile. */
 import { config } from './config';
-import { getStorage, setStorage } from './storage';
+import {
+  getActiveProfileStorageEntriesStrict,
+  getStorage,
+  replaceActiveProfileStorageEntries,
+  setStorage,
+} from './storage';
 
 export interface AppBackupBundle {
   version: string;
@@ -10,16 +15,19 @@ export interface AppBackupBundle {
   careNetwork?: unknown;
   profile?: unknown;
   wins?: unknown;
+  storageEntries?: Array<[string, string]>;
 }
 
 export interface BackupRestoreResult {
   count: number;
   legacyUnencrypted: boolean;
+  mode: 'merge' | 'replace';
 }
 
 export const MAX_ENCRYPTED_BACKUP_BYTES = 50 * 1024 * 1024;
 
-const BACKUP_VERSION = 2;
+const BACKUP_VERSION = 3;
+const LEGACY_BACKUP_VERSION = 2;
 const KDF_ITERATIONS = 310_000;
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
@@ -64,11 +72,7 @@ export async function createEncryptedBackup(passphrase: string): Promise<string>
   const bundle: AppBackupBundle = {
     version: config.app.version,
     createdAt: new Date().toISOString(),
-    supportPlan: getStorage(config.storage.supportPlanKey),
-    boundaries: getStorage('rehardwire_boundaries_v1'),
-    careNetwork: getStorage('rehardwire_care_network_v1'),
-    profile: getStorage(config.storage.profileKey),
-    wins: getStorage(config.storage.winsKey),
+    storageEntries: getActiveProfileStorageEntriesStrict(),
   };
   const plaintext = new TextEncoder().encode(JSON.stringify(bundle));
   if (plaintext.byteLength > MAX_ENCRYPTED_BACKUP_BYTES) {
@@ -113,9 +117,10 @@ export async function restoreEncryptedBackup(
     const parsed = JSON.parse(fileText) as Record<string, unknown>;
     if (parsed.version === 1 && typeof parsed.data === 'string') {
       const legacy = JSON.parse(decodeURIComponent(atob(parsed.data))) as AppBackupBundle;
-      return { count: applyBundle(legacy), legacyUnencrypted: true };
+      return { count: applyBundle(legacy), legacyUnencrypted: true, mode: 'merge' };
     }
-    if (parsed.version !== BACKUP_VERSION || parsed.algorithm !== 'AES-GCM'
+    if ((parsed.version !== BACKUP_VERSION && parsed.version !== LEGACY_BACKUP_VERSION)
+      || parsed.algorithm !== 'AES-GCM'
       || parsed.kdf !== 'PBKDF2-SHA-256' || typeof parsed.salt !== 'string'
       || typeof parsed.iv !== 'string' || typeof parsed.ciphertext !== 'string'
       || typeof parsed.iterations !== 'number' || parsed.iterations < 100_000
@@ -132,9 +137,23 @@ export async function restoreEncryptedBackup(
     );
     const bundle = JSON.parse(new TextDecoder().decode(plaintext)) as AppBackupBundle;
     if (!bundle || typeof bundle !== 'object') throw new Error('Invalid backup bundle.');
-    return { count: applyBundle(bundle), legacyUnencrypted: false };
+    if (parsed.version === LEGACY_BACKUP_VERSION) {
+      return { count: applyBundle(bundle), legacyUnencrypted: false, mode: 'merge' };
+    }
+    if (!Array.isArray(bundle.storageEntries)) throw new Error('Invalid full backup data.');
+    return {
+      count: replaceActiveProfileStorageEntries(bundle.storageEntries),
+      legacyUnencrypted: false,
+      mode: 'replace',
+    };
   } catch (error) {
-    if (error instanceof Error && (error.message.startsWith('Invalid') || error.message.startsWith('Enter '))) {
+    if (error instanceof Error && (
+      error.message.startsWith('Invalid')
+      || error.message.startsWith('Enter ')
+      || error.message.startsWith('The backup contains')
+      || error.message.startsWith('Could not replace')
+      || error.message.startsWith('Restoring local profile')
+    )) {
       throw error;
     }
     throw new Error('Could not decrypt this backup. Check the passphrase and file.');

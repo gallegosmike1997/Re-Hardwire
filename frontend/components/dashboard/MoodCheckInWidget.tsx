@@ -7,10 +7,11 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { computeLocalRoute, getContextualProtocol } from '@/lib/offlineRouting';
+import { useMoodStore, type MoodState } from '@/state/useMoodStore';
 
 type MoodOption = {
   label: string;
-  state: 'stable' | 'activated' | 'overwhelmed' | 'depleted';
+  state: MoodState;
   description: string;
   recommendedProtocol: string;
   href: string;
@@ -31,11 +32,13 @@ const MOODS: MoodOption[] = [
 ];
 
 export function MoodCheckInWidget() {
+  const recordMood = useMoodStore((state) => state.recordMood);
   const [selected, setSelected] = useState<MoodOption | null>(null);
   const [contextHints, setContextHints] = useState<ContextHints | null>(null);
   const [showContextualInfo, setShowContextualInfo] = useState(false);
 
   const selectMood = (mood: MoodOption) => {
+    recordMood(mood.state);
     const protocolInfo = getContextualProtocol(`${mood.label}. ${mood.description}`);
     setSelected({ ...mood, recommendedProtocol: protocolInfo.protocol });
     setContextHints(protocolInfo.contextualHints);

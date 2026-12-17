@@ -6,7 +6,7 @@ import { Badge, Button, Card, Icon, Input, Textarea, Toggle } from '@/components
 import { dayListLabel } from '@/lib/habitCoach';
 import { HABIT_PACKS, type HabitTemplate } from '@/lib/habitPacks';
 import { formatTime12, todayKey } from '@/lib/habitSchedule';
-import { useHabitStore, type Habit, type Weekday } from '@/state/useHabitStore';
+import { canAnchorHabit, useHabitStore, type Habit, type Weekday } from '@/state/useHabitStore';
 
 const WEEKDAY_CHIPS: Array<{ day: Weekday; short: string }> = [
   { day: 0, short: 'S' },
@@ -26,9 +26,19 @@ interface FormState {
   days: Weekday[];
   intent: string;
   isPrivate: boolean;
+  anchorHabitId: string;
 }
 
-const EMPTY_FORM: FormState = { id: null, name: '', cue: '', time: '', days: [], intent: '', isPrivate: false };
+const EMPTY_FORM: FormState = {
+  id: null,
+  name: '',
+  cue: '',
+  time: '',
+  days: [],
+  intent: '',
+  isPrivate: false,
+  anchorHabitId: '',
+};
 
 /** One starter pack row: what it is, and a one-tap import. */
 function StarterPackRow({ pack, onAdd }: { pack: (typeof HABIT_PACKS)[number]; onAdd: (templates: HabitTemplate[]) => void }) {
@@ -127,6 +137,7 @@ export function HabitList({ onPlanReplacement }: { onPlanReplacement: (habit: Ha
       days: habit.days,
       intent: habit.intent,
       isPrivate: Boolean(habit.isPrivate),
+      anchorHabitId: habit.anchorHabitId ?? '',
     });
     setFormError('');
     setFormOpen(true);
@@ -154,9 +165,13 @@ export function HabitList({ onPlanReplacement }: { onPlanReplacement: (habit: Ha
       days: form.days,
       intent: form.intent.trim(),
       isPrivate: form.isPrivate,
+      anchorHabitId: form.anchorHabitId || undefined,
     };
-    if (form.id) updateHabit(form.id, payload);
-    else addHabit(payload);
+    const saved = form.id ? updateHabit(form.id, payload) : addHabit(payload);
+    if (!saved) {
+      setFormError('Choose a different anchor so this habit chain does not loop back on itself.');
+      return;
+    }
     setFormOpen(false);
     setForm(EMPTY_FORM);
   };
@@ -261,6 +276,22 @@ export function HabitList({ onPlanReplacement }: { onPlanReplacement: (habit: Ha
               ))}
             </div>
           </div>
+          <label className="grid gap-1.5 text-xs text-slate-400">
+            Do this after (optional)
+            <select
+              value={form.anchorHabitId}
+              onChange={(event) => setForm((current) => ({ ...current, anchorHabitId: event.target.value }))}
+              className="hw-focus min-h-10 rounded-lg border border-edge bg-panel px-3 py-2 text-sm text-slate-200"
+            >
+              <option value="">No anchor</option>
+              {habits
+                .filter((habit) => canAnchorHabit(habits, form.id, habit.id))
+                .map((habit) => (
+                  <option key={habit.id} value={habit.id}>{habit.name}</option>
+                ))}
+            </select>
+            <span className="text-[11px] leading-relaxed text-slate-600">Pick a routine to do immediately before this one. Loops are blocked.</span>
+          </label>
           <label className="grid gap-1.5 text-xs text-slate-400 sm:col-span-2">
             Healthier replacement (what you would rather do)
             <Textarea
@@ -301,6 +332,7 @@ export function HabitList({ onPlanReplacement }: { onPlanReplacement: (habit: Ha
         <ul className="divide-y divide-edge">
           {habits.map((habit) => {
             const doneToday = habit.completions.includes(today);
+            const anchor = habits.find((candidate) => candidate.id === habit.anchorHabitId);
             return (
               <li key={habit.id} className="flex flex-wrap items-start gap-3 px-5 py-4">
                 <button
@@ -333,6 +365,7 @@ export function HabitList({ onPlanReplacement }: { onPlanReplacement: (habit: Ha
                     <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-600">{dayListLabel(habit.days)}</span>
                   </div>
                   {habit.cue && <p className="mt-1 truncate text-xs text-slate-500">Cue: {habit.cue}</p>}
+                  {anchor && <p className="mt-1 truncate text-xs text-pulse-300/80">After: {anchor.name}</p>}
                   {habit.intent && <p className="mt-0.5 truncate text-xs text-signal-300/80">Instead: {habit.intent}</p>}
                   <div className="mt-2"><StreakDots habit={habit} /></div>
                 </div>

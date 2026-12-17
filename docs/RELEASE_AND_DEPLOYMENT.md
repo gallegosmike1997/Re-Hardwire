@@ -33,21 +33,17 @@ The Pages `_headers` file sets the static site's browser security headers and ke
 
 ## Android and iOS
 
-The repository uses Capacitor 6. Generate both native project folders once from `frontend/`:
+The repository uses Capacitor 9. The checked-in Android and iOS projects are already configured; do not run `cap add` over them. From `frontend/`, build the static app and sync its assets and plugins:
 
 ```sh
 npm ci
 npm run build:capacitor
-npx cap add android
-npx cap add ios
 npx cap sync
 ```
 
-For Android, install Android Studio and a supported Android SDK/JDK, then open `frontend/android` in Android Studio. Build a debug APK for beta device checks; a signed Android App Bundle (`.aab`) requires a protected upload key and signing configuration before Play Store release.
+The native minimums are Android API 26 and iOS 16. For Android, install Android Studio, Android API 37, and JDK 21 or newer, then open `frontend/android` in Android Studio. The checked-in Gradle daemon criteria use Java 21; a newer compatible bundled JDK is also accepted. Build a debug APK for beta device checks; a signed Android App Bundle (`.aab`) requires a protected upload key and signing configuration before Play Store release.
 
-The generated Android project uses Android Gradle Plugin 8.2.1 and Gradle 8.2.1, which require Gradle to run with JDK 17. In Android Studio, set **Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JDK** to JDK 17 (use **Download JDK** if needed). Newer bundled JDKs can fail with `Unsupported class file major version 69`.
-
-After changing frontend code, run `npm ci`, `npm run build:capacitor`, and `npm run cap:sync` from `frontend/` before opening or rerunning the Android project. This copies the static web app into `frontend/android/app/src/main/assets/public`.
+After changing frontend code, run `npm run build:capacitor` and `npx cap sync` from `frontend/` before opening or rerunning the Android project. This copies the static web app into `frontend/android/app/src/main/assets/public`.
 
 For iOS, open `frontend/ios/App/App.xcworkspace` in Xcode on macOS. A simulator build can be used for beta verification. Device distribution, TestFlight, and App Store submission require Apple signing assets and an Apple Developer account; none are stored in this repository.
 

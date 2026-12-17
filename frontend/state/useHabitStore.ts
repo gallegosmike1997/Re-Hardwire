@@ -35,6 +35,8 @@ export interface Habit {
   intent: string;
   /** Excludes this habit from home dashboard summaries. */
   isPrivate?: boolean;
+  /** Habit that should happen immediately before this one. */
+  anchorHabitId?: string;
   createdAt: string;
   archived: boolean;
   /** Completed "YYYY-MM-DD" local dates, newest last. */
@@ -83,8 +85,8 @@ interface HabitState {
   isHydrated: boolean;
 
   hydrate: () => void;
-  addHabit: (habit: Omit<Habit, 'id' | 'createdAt' | 'archived' | 'completions'>) => void;
-  updateHabit: (id: string, updates: Partial<Omit<Habit, 'id' | 'createdAt'>>) => void;
+  addHabit: (habit: Omit<Habit, 'id' | 'createdAt' | 'archived' | 'completions'>) => boolean;
+  updateHabit: (id: string, updates: Partial<Omit<Habit, 'id' | 'createdAt'>>) => boolean;
   removeHabit: (id: string) => void;
   toggleCompletion: (id: string, date: string) => void;
   toggleFreeze: (date: string) => void;
@@ -102,6 +104,20 @@ interface HabitState {
 
 function makeId(): string {
   return `hb_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function canAnchorHabit(habits: Habit[], habitId: string | null, anchorHabitId: string): boolean {
+  const byId = new Map(habits.map((habit) => [habit.id, habit]));
+  let current = byId.get(anchorHabitId);
+  if (!current) return false;
+
+  const visited = new Set<string>();
+  while (current) {
+    if (current.id === habitId || visited.has(current.id)) return false;
+    visited.add(current.id);
+    current = current.anchorHabitId ? byId.get(current.anchorHabitId) : undefined;
+  }
+  return true;
 }
 
 function normaliseMessages(messages: unknown): LLMMessage[] {
@@ -181,6 +197,7 @@ export const useHabitStore = create<HabitState>((set, get) => ({
   },
 
   addHabit: (habit) => {
+    if (habit.anchorHabitId && !canAnchorHabit(get().habits, null, habit.anchorHabitId)) return false;
     const next: Habit = {
       ...habit,
       id: makeId(),
@@ -190,17 +207,30 @@ export const useHabitStore = create<HabitState>((set, get) => ({
     };
     set({ habits: [...get().habits, next] });
     persist(get());
+    return true;
   },
 
   updateHabit: (id, updates) => {
+    const habits = get().habits;
+    const current = habits.find((habit) => habit.id === id);
+    if (!current) return false;
+    const anchorHabitId = Object.prototype.hasOwnProperty.call(updates, 'anchorHabitId')
+      ? updates.anchorHabitId
+      : current.anchorHabitId;
+    if (anchorHabitId && !canAnchorHabit(habits, id, anchorHabitId)) return false;
     set({
-      habits: get().habits.map((habit) => (habit.id === id ? { ...habit, ...updates } : habit)),
+      habits: habits.map((habit) => (habit.id === id ? { ...habit, ...updates } : habit)),
     });
     persist(get());
+    return true;
   },
 
   removeHabit: (id) => {
-    set({ habits: get().habits.filter((habit) => habit.id !== id) });
+    set({
+      habits: get().habits
+        .filter((habit) => habit.id !== id)
+        .map((habit) => (habit.anchorHabitId === id ? { ...habit, anchorHabitId: undefined } : habit)),
+    });
     persist(get());
   },
 

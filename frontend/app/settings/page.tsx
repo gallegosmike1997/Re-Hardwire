@@ -228,10 +228,12 @@ export default function SettingsPage() {
       setBackupStatus('This backup exceeds the 50 MB size limit.');
       return;
     }
-    if (!window.confirm('Restore this backup? It will replace the Re-Hardwire data currently saved in this browser.')) return;
+    if (!window.confirm('Restore this backup? A current full backup replaces the active profile’s local Re-Hardwire data. Older v1/v2 backups restore only the fields they contain. Authentication tokens and profile identities are not included.')) return;
     try {
-      const count = await restoreEncryptedBackup(await backupFile.text(), backupPassphrase);
-      setBackupStatus(`Restored ${count} local data entries. Reloading…`);
+      const result = await restoreEncryptedBackup(await backupFile.text(), backupPassphrase);
+      const action = result.mode === 'replace' ? 'Replaced' : 'Merged';
+      const legacyNotice = result.legacyUnencrypted ? ' This legacy backup is not encrypted.' : '';
+      setBackupStatus(`${action} ${result.count} local data entries.${legacyNotice} Reloading…`);
       window.setTimeout(() => window.location.reload(), 500);
     } catch (cause) {
       setBackupStatus(cause instanceof Error ? cause.message : 'Could not restore this backup.');
@@ -594,7 +596,7 @@ export default function SettingsPage() {
           <div>
             <p className="text-sm font-medium text-slate-200">Encrypted backup</p>
             <p className="mt-1 text-xs leading-relaxed text-slate-500">
-              Protect a portable backup with a passphrase. This encrypts the downloaded file; active app data remains in browser storage. Re-Hardwire cannot recover a lost passphrase.
+              Protect a full backup of this profile’s local app data with a passphrase. Authentication tokens and profile identities are excluded. Restoring a current backup replaces the active profile’s local data; older backups merge only the fields they contain. Re-Hardwire cannot recover a lost passphrase.
             </p>
           </div>
           <label className="block text-xs text-slate-400">
