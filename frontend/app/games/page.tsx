@@ -1,5 +1,7 @@
 'use client';
 
+import { MentalMath } from '@/components/games/MentalMath';
+import { NBack } from '@/components/games/NBack';
 import { SimonSequence } from '@/components/games/SimonSequence';
 import { StroopChallenge } from '@/components/games/StroopChallenge';
 import { CrisisBar } from '@/components/safety/CrisisBar';
@@ -55,6 +57,32 @@ export default function GamesPage() {
             </div>
           </div>
           <StroopChallenge />
+        </Card>
+
+        <Card className="hw-panel" aria-label="N-back working memory">
+          <div className="mb-4 flex items-center gap-3 border-b border-edge px-1 pb-3">
+            <span className="grid h-9 w-9 place-items-center rounded-xl border border-signal-400/20 bg-signal-500/10 text-signal-300">
+              <Icon name="loop" size={17} />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-100">N-back</h2>
+              <p className="text-xs text-slate-500">Match the letter with the one N steps back.</p>
+            </div>
+          </div>
+          <NBack />
+        </Card>
+
+        <Card className="hw-panel" aria-label="Mental math sprint">
+          <div className="mb-4 flex items-center gap-3 border-b border-edge px-1 pb-3">
+            <span className="grid h-9 w-9 place-items-center rounded-xl border border-signal-400/20 bg-signal-500/10 text-signal-300">
+              <Icon name="check" size={17} />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-100">Mental math sprint</h2>
+              <p className="text-xs text-slate-500">Sixty seconds of arithmetic that ramps with your streak.</p>
+            </div>
+          </div>
+          <MentalMath />
         </Card>
       </div>
 

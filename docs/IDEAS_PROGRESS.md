@@ -91,11 +91,11 @@ Legend: `[x]` shipped · `[~]` in progress · `[ ]` not started
 
 ## docs/IDEAS_COGNITIVE_GAMES.md
 
-- [ ] N-back
+- [x] N-back (`/games`, NBack)
 - [x] Simon sequence (`/games`, SimonSequence)
 - [x] Stroop challenge (`/games`, StroopChallenge)
+- [x] Mental math sprint (`/games`, MentalMath)
 - [ ] Matrix patterns
-- [ ] Mental math sprint
 - [ ] Spatial rotation
 - [ ] Tower of Hanoi
 - [ ] Go / no-go
