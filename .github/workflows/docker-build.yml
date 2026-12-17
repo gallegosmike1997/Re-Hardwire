@@ -37,6 +37,10 @@ jobs:
             --cache-to type=gha,mode=max \
             backend
       - name: Validate docker-compose.yml
-        # POSTGRES_PASSWORD uses :? (required var); provide a dummy so
-        # config validation is about structure, not secrets.
-        run: POSTGRES_PASSWORD=ci-dummy docker compose -f docker-compose.yml config -q
+        # .env.production is a gitignored secrets file the compose file
+        # references via env_file; an empty stand-in keeps validation
+        # about structure. POSTGRES_PASSWORD uses the :? required-var
+        # form, so a dummy value satisfies it.
+        run: |
+          touch .env.production
+          POSTGRES_PASSWORD=ci-dummy docker compose -f docker-compose.yml config -q
