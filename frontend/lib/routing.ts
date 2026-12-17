@@ -33,6 +33,7 @@ export const routes: RouteGroup[] = [
       { label: 'Chat', href: '/chat', icon: 'chat', section: 'coaching' },
       { label: 'Protocol', href: '/protocol', icon: 'shield', section: 'coaching' },
       { label: 'Success', href: '/success', icon: 'trophy', section: 'coaching' },
+      { label: 'Share card', href: '/share', icon: 'send', section: 'coaching' },
     ],
   },
   {
@@ -73,6 +74,8 @@ export const pageMeta: Record<string, { title: string; description: string }> = 
   '/boundaries': { title: 'Re-Hardwire - Boundaries & Network', description: 'Set healthy relationship boundaries and track your care plan network' },
   '/boundaries/': { title: 'Re-Hardwire - Boundaries & Network', description: 'Set healthy relationship boundaries and track your care plan network' },
   '/protocol': { title: 'Re-Hardwire - Protocol', description: 'Select and configure your resilience protocol' },
+  '/share': { title: 'Re-Hardwire - Share card', description: 'An opt-in growth card with a QR summary, generated on this device' },
+  '/share/': { title: 'Re-Hardwire - Share card', description: 'An opt-in growth card with a QR summary, generated on this device' },
   '/success': { title: 'Re-Hardwire - Success', description: 'Your wins and progress tracker' },
   '/account': { title: 'Re-Hardwire - Account', description: 'Manage your account and permissions' },
   '/signin': { title: 'Re-Hardwire - Sign in', description: 'Optional account sign-in for this device session' },
