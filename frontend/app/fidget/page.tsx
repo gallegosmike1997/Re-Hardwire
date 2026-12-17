@@ -4,7 +4,11 @@ import { useEffect, useState } from 'react';
 
 import { BubblePop } from '@/components/fidget/BubblePop';
 import { BreathTrail } from '@/components/fidget/BreathTrail';
+import { ColorMixer } from '@/components/fidget/ColorMixer';
+import { FlipCounter } from '@/components/fidget/FlipCounter';
+import { StressBall } from '@/components/fidget/StressBall';
 import { WorryStone } from '@/components/fidget/WorryStone';
+import { ZenGarden } from '@/components/fidget/ZenGarden';
 import { CrisisBar } from '@/components/safety/CrisisBar';
 import { Card, Icon } from '@/components/ui';
 import { getStorage, setStorage } from '@/lib/storage';
@@ -96,7 +100,7 @@ export default function FidgetPage() {
           <BreathTrail quietMode={quietMode} />
         </Card>
 
-        <Card className="hw-panel lg:col-span-2" aria-label="Worry stone">
+        <Card className="hw-panel" aria-label="Worry stone">
           <div className="mb-4 flex items-center gap-3 border-b border-edge px-1 pb-3">
             <span className="grid h-9 w-9 place-items-center rounded-xl border border-signal-400/20 bg-signal-500/10 text-signal-300">
               <Icon name="moon" size={17} />
@@ -107,6 +111,58 @@ export default function FidgetPage() {
             </div>
           </div>
           <WorryStone haptics={haptics} />
+        </Card>
+
+        <Card className="hw-panel" aria-label="Zen garden">
+          <div className="mb-4 flex items-center gap-3 border-b border-edge px-1 pb-3">
+            <span className="grid h-9 w-9 place-items-center rounded-xl border border-signal-400/20 bg-signal-500/10 text-signal-300">
+              <Icon name="route" size={17} />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-100">Zen garden</h2>
+              <p className="text-xs text-slate-500">Rake slow lines into the sand, then smooth it flat.</p>
+            </div>
+          </div>
+          <ZenGarden />
+        </Card>
+
+        <Card className="hw-panel" aria-label="Stress ball">
+          <div className="mb-4 flex items-center gap-3 border-b border-edge px-1 pb-3">
+            <span className="grid h-9 w-9 place-items-center rounded-xl border border-signal-400/20 bg-signal-500/10 text-signal-300">
+              <Icon name="activity" size={17} />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-100">Stress ball</h2>
+              <p className="text-xs text-slate-500">Squeeze on the inhale, let go on the exhale.</p>
+            </div>
+          </div>
+          <StressBall haptics={haptics} />
+        </Card>
+
+        <Card className="hw-panel" aria-label="Flip counter">
+          <div className="mb-4 flex items-center gap-3 border-b border-edge px-1 pb-3">
+            <span className="grid h-9 w-9 place-items-center rounded-xl border border-signal-400/20 bg-signal-500/10 text-signal-300">
+              <Icon name="clock" size={17} />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-100">Flip counter</h2>
+              <p className="text-xs text-slate-500">A pocket tally for breaths, reps, or waiting-out an urge.</p>
+            </div>
+          </div>
+          <FlipCounter haptics={haptics} />
+        </Card>
+
+        <Card className="hw-panel" aria-label="Color mixer">
+          <div className="mb-4 flex items-center gap-3 border-b border-edge px-1 pb-3">
+            <span className="grid h-9 w-9 place-items-center rounded-xl border border-signal-400/20 bg-signal-500/10 text-signal-300">
+              <Icon name="sparkle" size={17} />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-100">Color mixer</h2>
+              <p className="text-xs text-slate-500">Drag ribbons of light across the pad and watch them fade.</p>
+            </div>
+          </div>
+          <ColorMixer />
         </Card>
       </div>
 
