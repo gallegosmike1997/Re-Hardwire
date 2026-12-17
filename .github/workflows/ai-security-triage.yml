@@ -37,7 +37,7 @@ jobs:
       MISTRAL_MODEL: ${{ vars.MISTRAL_MODEL || 'mistral-large-latest' }}
       AUTO_FIX: ${{ github.event_name == 'workflow_dispatch' && inputs.auto_fix || 'false' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Run AI triage
         run: python3 .github/scripts/ai_triage.py
       - name: Upload triage report
