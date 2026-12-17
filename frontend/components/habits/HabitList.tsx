@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 
 import { Badge, Button, Card, Icon, Input, Textarea } from '@/components/ui';
 import { dayListLabel } from '@/lib/habitCoach';
+import { HABIT_PACKS, type HabitTemplate } from '@/lib/habitPacks';
 import { formatTime12, todayKey } from '@/lib/habitSchedule';
 import { useHabitStore, type Habit, type Weekday } from '@/state/useHabitStore';
 
@@ -27,6 +28,26 @@ interface FormState {
 }
 
 const EMPTY_FORM: FormState = { id: null, name: '', cue: '', time: '', days: [], intent: '' };
+
+/** One starter pack row: what it is, and a one-tap import. */
+function StarterPackRow({ pack, onAdd }: { pack: (typeof HABIT_PACKS)[number]; onAdd: (templates: HabitTemplate[]) => void }) {
+  return (
+    <div className="rounded-xl border border-edge bg-panel/50 p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-slate-200">{pack.title}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{pack.description}</p>
+          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-600">
+            {pack.habits.length} habits · edit anything after importing
+          </p>
+        </div>
+        <Button size="sm" variant="secondary" onClick={() => onAdd(pack.habits)}>
+          Add pack
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 /** Last 7 local days as "YYYY-MM-DD", oldest first. */
 function recentDays(): string[] {
@@ -67,10 +88,28 @@ export function HabitList({ onPlanReplacement }: { onPlanReplacement: (habit: Ha
   const updateHabit = useHabitStore((state) => state.updateHabit);
   const removeHabit = useHabitStore((state) => state.removeHabit);
   const toggleCompletion = useHabitStore((state) => state.toggleCompletion);
+  const freezeDays = useHabitStore((state) => state.freezeDays);
+  const toggleFreeze = useHabitStore((state) => state.toggleFreeze);
 
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [formOpen, setFormOpen] = useState(false);
   const [formError, setFormError] = useState('');
+  const [packsOpen, setPacksOpen] = useState(false);
+
+  const frozenToday = freezeDays.includes(todayKey());
+
+  const addPack = (templates: HabitTemplate[]) => {
+    for (const template of templates) {
+      addHabit({
+        name: template.name,
+        cue: template.cue,
+        time: template.time,
+        days: [...template.days],
+        intent: template.intent,
+      });
+    }
+    setPacksOpen(false);
+  };
 
   const openAdd = () => {
     setForm(EMPTY_FORM);
@@ -133,8 +172,23 @@ export function HabitList({ onPlanReplacement }: { onPlanReplacement: (habit: Ha
             <p className="text-xs text-slate-500">Name the routine, its cue, and what you would rather do.</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge tone="neutral">{habits.length} active</Badge>
+          <button
+            type="button"
+            aria-pressed={frozenToday}
+            onClick={() => toggleFreeze(todayKey())}
+            title="Bridge a day off without breaking your streak"
+            className={[
+              'hw-focus rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors',
+              frozenToday
+                ? 'border-signal-500/50 bg-signal-500/10 text-signal-300'
+                : 'border-edge bg-panel/60 text-slate-500 hover:text-slate-200',
+            ].join(' ')}
+          >
+            <Icon name="clock" size={12} className="mr-1 inline" />
+            {frozenToday ? 'Today frozen' : 'Freeze today'}
+          </button>
           {formOpen ? (
             <Button size="sm" variant="ghost" onClick={() => setFormOpen(false)}>Close</Button>
           ) : (
@@ -145,6 +199,17 @@ export function HabitList({ onPlanReplacement }: { onPlanReplacement: (habit: Ha
           )}
         </div>
       </div>
+
+      {packsOpen && (
+        <div className="grid gap-2 border-b border-edge px-5 py-4 sm:grid-cols-2" aria-label="Starter habit packs">
+          {HABIT_PACKS.map((pack) => (
+            <StarterPackRow key={pack.id} pack={pack} onAdd={addPack} />
+          ))}
+          <p className="text-[11px] leading-relaxed text-slate-600 sm:col-span-2">
+            Packs are starting points, not assignments — delete or edit anything that does not fit your life.
+          </p>
+        </div>
+      )}
 
       {formOpen && (
         <form onSubmit={submit} className="grid gap-3 border-b border-edge px-5 py-4 sm:grid-cols-2" aria-label="Habit form">
@@ -217,6 +282,9 @@ export function HabitList({ onPlanReplacement }: { onPlanReplacement: (habit: Ha
             Start with the one routine that costs you the most. One habit, one cue, one small replacement - the coach can help you shape it.
           </p>
           <Button size="sm" variant="primary" className="mt-4" onClick={openAdd}>Add your first habit</Button>
+          <div className="mt-2">
+            <Button size="sm" variant="ghost" onClick={() => setPacksOpen(true)}>Or browse starter packs</Button>
+          </div>
         </div>
       ) : (
         <ul className="divide-y divide-edge">

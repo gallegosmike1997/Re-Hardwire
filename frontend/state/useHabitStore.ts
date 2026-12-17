@@ -76,6 +76,8 @@ interface HabitState {
   alertsEnabled: boolean;
   /** Fired alert keys "itemId:YYYY-MM-DD:HH:MM" so each fires once a day. */
   notifiedKeys: string[];
+  /** Local "YYYY-MM-DD" days the user deliberately froze: streaks bridge them. */
+  freezeDays: string[];
   isHydrated: boolean;
 
   hydrate: () => void;
@@ -83,6 +85,7 @@ interface HabitState {
   updateHabit: (id: string, updates: Partial<Omit<Habit, 'id' | 'createdAt'>>) => void;
   removeHabit: (id: string) => void;
   toggleCompletion: (id: string, date: string) => void;
+  toggleFreeze: (date: string) => void;
   addBlock: (block: Omit<ScheduleBlock, 'id' | 'createdAt'>) => void;
   removeBlock: (id: string) => void;
   setInput: (value: string) => void;
@@ -117,6 +120,7 @@ interface PersistedShape {
   chatMessages?: LLMMessage[];
   alertsEnabled?: boolean;
   notifiedKeys?: string[];
+  freezeDays?: string[];
 }
 
 function persist(state: HabitState) {
@@ -127,6 +131,7 @@ function persist(state: HabitState) {
     chatMessages: state.chat.messages,
     alertsEnabled: state.alertsEnabled,
     notifiedKeys: state.notifiedKeys,
+    freezeDays: state.freezeDays,
   };
   setStorage(config.storage.habitKey, payload);
 }
@@ -139,6 +144,7 @@ export const useHabitStore = create<HabitState>((set, get) => ({
   input: '',
   alertsEnabled: true,
   notifiedKeys: [],
+  freezeDays: [],
   isHydrated: false,
 
   hydrate: () => {
@@ -165,6 +171,9 @@ export const useHabitStore = create<HabitState>((set, get) => ({
       input: getStorage<string>(DRAFT_KEY) ?? '',
       alertsEnabled: saved?.alertsEnabled !== false,
       notifiedKeys: Array.isArray(saved?.notifiedKeys) ? saved.notifiedKeys : [],
+      freezeDays: Array.isArray(saved?.freezeDays)
+        ? saved.freezeDays.filter((day) => typeof day === 'string')
+        : [],
       isHydrated: true,
     });
   },
@@ -205,6 +214,16 @@ export const useHabitStore = create<HabitState>((set, get) => ({
             : [...habit.completions, date],
         };
       }),
+    });
+    persist(get());
+  },
+
+  toggleFreeze: (date) => {
+    const frozen = get().freezeDays.includes(date);
+    set({
+      freezeDays: frozen
+        ? get().freezeDays.filter((day) => day !== date)
+        : [...get().freezeDays, date].slice(-90),
     });
     persist(get());
   },

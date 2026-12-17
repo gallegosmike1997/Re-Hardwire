@@ -8,14 +8,23 @@ import { formatTime12, hhmmToMinutes, occursOnDay, todayKey, weekdayOf, buildDay
 import { useHabitStore } from '@/state/useHabitStore';
 
 /** Longest run of consecutive days (ending today, or yesterday when today
- *  has no completion yet) with at least one habit completed. */
-function currentStreak(completions: string[]): number {
+ *  has no completion yet) with at least one habit completed. Frozen days
+ *  bridge the streak without adding to it. */
+function currentStreak(completions: string[], freezeDays: string[]): number {
   const done = new Set(completions);
+  const frozen = new Set(freezeDays);
   const cursor = new Date();
-  if (!done.has(todayKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+  if (!done.has(todayKey(cursor)) && !frozen.has(todayKey(cursor))) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
   let streak = 0;
-  for (let guard = 0; guard < 366; guard += 1) {
-    if (!done.has(todayKey(cursor))) break;
+  for (let guard = 0; guard < 400; guard += 1) {
+    const key = todayKey(cursor);
+    if (frozen.has(key)) {
+      cursor.setDate(cursor.getDate() - 1);
+      continue;
+    }
+    if (!done.has(key)) break;
     streak += 1;
     cursor.setDate(cursor.getDate() - 1);
   }
@@ -34,6 +43,8 @@ export function HabitWidget() {
   const habits = useHabitStore((state) => state.habits);
   const blocks = useHabitStore((state) => state.blocks);
   const toggleCompletion = useHabitStore((state) => state.toggleCompletion);
+  const freezeDays = useHabitStore((state) => state.freezeDays);
+  const toggleFreeze = useHabitStore((state) => state.toggleFreeze);
 
   useEffect(() => {
     hydrate();
@@ -49,7 +60,8 @@ export function HabitWidget() {
     () => habits.flatMap((habit) => habit.completions),
     [habits],
   );
-  const streak = useMemo(() => currentStreak(allCompletions), [allCompletions]);
+  const streak = useMemo(() => currentStreak(allCompletions, freezeDays), [allCompletions, freezeDays]);
+  const frozenToday = freezeDays.includes(today);
   const nextUp = useMemo(() => {
     const now = new Date();
     const items = buildDaySchedule(habits, blocks, now);
@@ -152,6 +164,16 @@ export function HabitWidget() {
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {streak >= 2 && <Badge tone="win">{streak}-day streak</Badge>}
+            {frozenToday && <Badge tone="neutral">Today frozen</Badge>}
+            {due.length > 0 && doneCount < due.length && !frozenToday && (
+              <button
+                type="button"
+                onClick={() => toggleFreeze(today)}
+                className="hw-focus rounded-md border border-edgesoft px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500 transition-colors hover:border-signal-500/40 hover:text-signal-300"
+              >
+                Freeze today
+              </button>
+            )}
             {nextUp && hhmmToMinutes(nextUp.time) !== null && (
               <span className="inline-flex items-center gap-1.5 rounded-md border border-signal-500/25 bg-signal-500/[0.07] px-2 py-0.5 text-[11px] text-signal-200">
                 <span className="hw-orb h-1.5 w-1.5" aria-hidden="true"><span className="hw-orb-core h-1.5 w-1.5" /></span>
