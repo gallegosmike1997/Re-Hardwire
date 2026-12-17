@@ -19,7 +19,7 @@ export const routes: RouteGroup[] = [
     label: 'Explore & Support',
     items: [
       { label: 'Home', href: '/', icon: 'home', section: 'main' },
-      { label: 'Right now', href: '/now', icon: 'activity', section: 'main' },
+      { label: 'Habit builder', href: '/habits', icon: 'loop', section: 'main' },
       { label: 'Guided tools', href: '/tools', icon: 'activity', section: 'main' },
       { label: 'My support plan', href: '/support-plan', icon: 'shield', section: 'main' },
       { label: 'Boundaries & network', href: '/boundaries', icon: 'shield', section: 'main' },
@@ -55,6 +55,8 @@ export function getActiveRoute(pathname: string): NavItem | undefined {
 
 export const pageMeta: Record<string, { title: string; description: string }> = {
   '/': { title: 'Re-Hardwire - Dashboard', description: 'Guided self-help practices and optional coaching' },
+  '/habits': { title: 'Re-Hardwire - Habit builder', description: 'Rebuild routines with coach-guided plans, a daily schedule and gentle alerts' },
+  '/habits/': { title: 'Re-Hardwire - Habit builder', description: 'Rebuild routines with coach-guided plans, a daily schedule and gentle alerts' },
   '/now': { title: 'Re-Hardwire - Right now', description: 'Choose a small next step for this moment' },
   '/now/': { title: 'Re-Hardwire - Right now', description: 'Choose a small next step for this moment' },
   '/chat': { title: 'Re-Hardwire - Chat', description: 'Check in with the coach service or use on-device tools offline' },

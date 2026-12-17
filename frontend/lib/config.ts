@@ -105,6 +105,7 @@ export const config = {
     supportPlanKey: 're-hardwire-support-plan',
     practiceKey: 're-hardwire-practice-feedback',
     stickyNotesKey: 're-hardwire-sticky-notes',
+    habitKey: 're-hardwire-habits',
   },
 } as const;
 

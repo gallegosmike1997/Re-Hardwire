@@ -6,10 +6,10 @@ import { usePathname } from 'next/navigation';
 import { Icon, toIconName } from '@/components/ui/Icon';
 import { getActiveRoute, routes } from '@/lib/routing';
 
-const primaryHrefs = ['/', '/now', '/tools', '/chat', '/support-plan'];
+const primaryHrefs = ['/', '/habits', '/tools', '/chat', '/support-plan'];
 const primaryLabels: Record<string, string> = {
   '/': 'Home',
-  '/now': 'Now',
+  '/habits': 'Habits',
   '/tools': 'Tools',
   '/chat': 'Chat',
   '/support-plan': 'My plan',
