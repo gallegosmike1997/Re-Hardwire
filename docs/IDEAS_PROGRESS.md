@@ -92,8 +92,8 @@ Legend: `[x]` shipped · `[~]` in progress · `[ ]` not started
 ## docs/IDEAS_COGNITIVE_GAMES.md
 
 - [ ] N-back
-- [~] Simon sequence (in progress)
-- [~] Stroop challenge (in progress)
+- [x] Simon sequence (`/games`, SimonSequence)
+- [x] Stroop challenge (`/games`, StroopChallenge)
 - [ ] Matrix patterns
 - [ ] Mental math sprint
 - [ ] Spatial rotation
