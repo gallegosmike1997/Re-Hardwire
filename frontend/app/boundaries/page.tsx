@@ -4,12 +4,14 @@ import { useEffect } from 'react';
 import { useRelationshipStore } from '@/state/useRelationshipStore';
 import { BoundaryManager } from '@/components/boundaries/BoundaryManager';
 import { CarePlanNetworkTracker } from '@/components/boundaries/CarePlanNetworkTracker';
+import { InteractionTracker } from '@/components/boundaries/InteractionTracker';
 import { StatTile } from '@/components/ui/StatTile';
 
 export default function BoundariesAndNetworkPage() {
   const hydrate = useRelationshipStore((s) => s.hydrate);
   const boundaries = useRelationshipStore((s) => s.boundaries);
   const contacts = useRelationshipStore((s) => s.contacts);
+  const interactions = useRelationshipStore((s) => s.interactions);
 
   useEffect(() => {
     hydrate();
@@ -26,11 +28,11 @@ export default function BoundariesAndNetworkPage() {
           Relationships &amp; Support Plan Tracking
         </h1>
         <p className="max-w-2xl text-sm leading-relaxed text-slate-400">
-          Establish healthy relationship boundaries and track the allies, accountability partners, and professionals involved in your self-created care plan.
+          Establish healthy relationship boundaries, track the allies and professionals in your care plan, and log your interactions so you can see patterns over time.
         </p>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <StatTile
           label="Active Boundaries"
           value={`${activeBoundaries} / ${boundaries.length}`}
@@ -43,6 +45,12 @@ export default function BoundariesAndNetworkPage() {
           icon="person"
           tone="win"
         />
+        <StatTile
+          label="Logged Interactions"
+          value={interactions.length.toString()}
+          icon="activity"
+          tone="signal"
+        />
       </div>
 
       <section className="space-y-6">
@@ -53,6 +61,12 @@ export default function BoundariesAndNetworkPage() {
 
       <section className="space-y-6">
         <CarePlanNetworkTracker />
+      </section>
+
+      <hr className="border-edge" />
+
+      <section className="space-y-6">
+        <InteractionTracker />
       </section>
     </div>
   );
