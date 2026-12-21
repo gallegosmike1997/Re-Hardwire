@@ -1,6 +1,6 @@
 # Floors make the top-level deps visible to Dependabot version and
 # security updates; no upper bounds, so installs keep tracking latest.
-fastapi>=0.115
+fastapi>=0.168.3
 uvicorn>=0.58.0
 pydantic>=2.14.4
 python-dotenv>=1.2.4
