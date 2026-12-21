@@ -2,7 +2,7 @@
 # security updates; no upper bounds, so installs keep tracking latest.
 fastapi>=0.115
 uvicorn>=0.58.0
-pydantic>=2.9
+pydantic>=2.14.4
 python-dotenv>=1.2.4
 httpx>=0.29.0
 pyjwt>=2.15.1,<3.0
