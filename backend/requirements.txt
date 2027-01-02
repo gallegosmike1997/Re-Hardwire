@@ -13,7 +13,7 @@ sentence-transformers>=3.0
 torch>=2.4
 numpy>=1.26
 transformers>=4.44
-scikit-learn>=1.5
+scikit-learn>=1.10.0
 scipy>=1.18.1
 # Database layer for per-user encrypted storage (task 2.1)
 aiosqlite>=0.22.1,<1.0
